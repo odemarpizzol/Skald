@@ -435,7 +435,7 @@ function ZC.Build(parent, width)
     card.tiles = {}
     card.found = {}
     local mapBox = CreateFrame("Frame", nil, card)
-    mapBox:SetPoint("TOPLEFT", 0, 0)
+    mapBox:SetPoint("TOPLEFT", 0, -66)
     mapBox:SetClipsChildren(true)
     card.mapBox = mapBox
     -- four sets of strips of the colour of the paper, each fainter than the one outside it: the map melts into the page.
@@ -472,16 +472,17 @@ function ZC.Build(parent, width)
     compass:SetTexture(TEX .. "skald2\\map_compass")
     card.compass = compass
 
-    local title = card:CreateFontString(nil, "OVERLAY", "SkaldHead2")
-    title:SetWidth(width)
-    title:SetJustifyH("CENTER")
-    ns.ThemeText(title, SkaldAPI.C_HEAD[1], SkaldAPI.C_HEAD[2], SkaldAPI.C_HEAD[3])
+    local words = (ns.LOCALES[ns.LocaleKey()] or ns.LOCALES.enUS).EDITORIAL
+    local title = SkaldAPI.PageHeading(card, "", 0, words.MAPS)
     card.title = title
-    local rule = card:CreateTexture(nil, "ARTWORK")
-    rule:SetSize(130, 11)
-    rule:SetTexture("Interface\\AddOns\\Skald\\Textures\\skald2\\rule")
-    rule:SetTexCoord(0, 160 / 256, 0, 14 / 16)
-    card.rule = rule
+    card.rule = title.rule
+    card.caption = card:CreateFontString(nil, "OVERLAY", "SkaldItalic")
+    card.caption:SetSize(width, 32)
+    card.caption:SetJustifyH("CENTER")
+    card.caption:SetJustifyV("TOP")
+    card.caption:SetWordWrap(true)
+    ns.ThemeText(card.caption, SkaldAPI.C_MUTED[1], SkaldAPI.C_MUTED[2], SkaldAPI.C_MUTED[3])
+    card.caption:SetText(words.REGION)
 
     card.rows = {}
     local ROWS = {
@@ -539,6 +540,8 @@ function ZC.Build(parent, width)
         local artName = inst and inst.art or ZC.ART[mapID]
         if artName then
             local height = math.floor(width / 2 + 0.5)
+            mapBox:ClearAllPoints()
+            mapBox:SetPoint("TOPLEFT", 0, -66)
             mapBox:SetSize(width, height)
             local tex = Tile(1)
             tex:ClearAllPoints()
@@ -553,17 +556,21 @@ function ZC.Build(parent, width)
             drawn = 1
             for _, tex in ipairs(card.found) do tex:Hide() end
             mapBox:Show()
-            y = height + 22
+            y = 66 + height + 18
         else
             local okL, layers = pcall(function() return C_Map.GetMapArtLayers(mapID) end)
             local layer = okL and type(layers) == "table" and layers[1]
             local okT, files = pcall(function() return C_Map.GetMapArtLayerTextures(mapID, 1) end)
-            if layer and layer.layerWidth and layer.layerWidth > 0 and okT and type(files) == "table" and #files > 0 then
-                local scale = width / layer.layerWidth
+            if layer and layer.layerWidth and layer.layerWidth > 0 and layer.layerHeight and layer.layerHeight > 0
+                and okT and type(files) == "table" and #files > 0 then
+                local scale = math.min(width / layer.layerWidth, 196 / layer.layerHeight)
                 local tw, th = layer.tileWidth or 256, layer.tileHeight or 256
                 local cols = math.ceil(layer.layerWidth / tw)
                 local height = math.floor(layer.layerHeight * scale + 0.5)
-                mapBox:SetSize(width, height)
+                local drawnWidth = layer.layerWidth * scale
+                mapBox:ClearAllPoints()
+                mapBox:SetPoint("TOPLEFT", (width - drawnWidth) / 2, -66)
+                mapBox:SetSize(drawnWidth, height)
                 for n, file in ipairs(files) do
                     local col, rowN = (n - 1) % cols, math.floor((n - 1) / cols)
                     local tex = Tile(n)
@@ -604,11 +611,11 @@ function ZC.Build(parent, width)
                 end
                 for n = used + 1, #card.found do card.found[n]:Hide() end
                 mapBox:Show()
-                y = height + 22
+                y = 66 + height + 18
             else
                 mapBox:Hide()
                 for _, tex in ipairs(card.found) do tex:Hide() end
-                y = 20
+                y = 78
             end
         end
         for n = drawn + 1, #card.tiles do card.tiles[n]:Hide() end
@@ -627,17 +634,21 @@ function ZC.Build(parent, width)
         end
 
         local name = inst and inst.name or ZC.Name(mapID) or "?"
-        card.title:ClearAllPoints()
-        card.title:SetPoint("TOP", card, "TOPLEFT", width / 2, -y)
+        card.title:SetFontObject("SkaldHead")
         card.title:SetText(string.format(t.TITLE, name))
-        card.rule:ClearAllPoints()
-        card.rule:SetPoint("TOP", card.title, "BOTTOM", 0, -6)
-        y = y + 44
+        local titleWidth = card.title:GetStringWidth()
+        card.title:SetFontObject(type(titleWidth) == "number" and titleWidth > width and "SkaldHead2" or "SkaldHead")
+        card.caption:ClearAllPoints()
+        card.caption:SetPoint("TOPLEFT", 0, -y)
+        y = y + 42
+        for _, corner in ipairs(card.mapCorners) do corner:Hide() end
+        card.compass:Hide()
 
         for _, row in ipairs(card.rows) do
             for _, part in ipairs({ row.icon, row.label, row.value, row.leader }) do
                 if inst then part:Hide() else part:Show() end
             end
+            row.icon:Hide()
         end
         if inst then return end
         local regions = ZC.Regions(mapID)
@@ -651,7 +662,8 @@ function ZC.Build(parent, width)
             row.icon:ClearAllPoints()
             row.icon:SetPoint("TOPLEFT", card, "TOPLEFT", 0, -y)
             row.label:ClearAllPoints()
-            row.label:SetPoint("TOPLEFT", card, "TOPLEFT", 40, -(y + 7))
+            row.label:SetPoint("TOPLEFT", card, "TOPLEFT", 0, -(y + 7))
+            row.label:SetWidth(width - 100)
             row.label:SetText(t[row.key:upper()])
             row.value:ClearAllPoints()
             row.value:SetPoint("TOPRIGHT", card, "TOPLEFT", width - 4, -(y + 7))
@@ -659,7 +671,7 @@ function ZC.Build(parent, width)
             row.leader:ClearAllPoints()
             row.leader:SetPoint("BOTTOMLEFT", row.label, "BOTTOMRIGHT", 6, 3)
             row.leader:SetPoint("BOTTOMRIGHT", row.value, "BOTTOMLEFT", -6, 3)
-            y = y + 38
+            y = y + 32
         end
     end
     card:Hide()

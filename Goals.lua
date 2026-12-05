@@ -4,6 +4,7 @@
 --
 -- Loaded after Skald.lua: it uses SkaldAPI (AddTab, AddEntry, entryHook...) and the saved diary SkaldCharDB.
 local _, ns = ...
+local L = ns.LOCALES[ns.LocaleKey()] or ns.LOCALES.enUS
 
 -- Texts of the tab and of every goal (the page of a goal reached has its own phrases in Locales.lua).
 local UI_TEXT = {
@@ -80,6 +81,8 @@ local UI_TEXT = {
             repHonored = "Erreiche bei einer Fraktion den Rufstatus „Wohlwollend“.",
             repExalted = "Erreiche bei einer Fraktion den Rufstatus „Ehrfürchtig“.",
             bgWins = "Gewonnene Schlachtfelder: %d.",
+            chronShared = "Mit der Gilde geteilte Expeditionen: %d.", chronChapters = "Kapitel in der Chronik der Gilde: %d.",
+            chronVoices = "Ein Kapitel, von %d Mitgliedern der Gilde erzählt.", chronNotes = "Geteilte Expeditionen mit einer geschriebenen Erinnerung: %d.",
         },
         NAMES_AT70 = {
             level60 = "Sechzig, und der Weg geht weiter",
@@ -160,6 +163,8 @@ local UI_TEXT = {
             bg10 = "Altgedient unter Bannern",
             bg50 = "Das Buch des Kriegsherrn",
             level70 = "Zwei Welten unter meinen Stiefeln",
+            chron1 = "Eine Geschichte für die Halle", chron5 = "{g:Hüter|Hüterin} der Gildengeschichten", chron15 = "{g:Chronist|Chronistin} der Gilde",
+            chapters5 = "Ein Regal geteilter Tage", chapters20 = "Das große Buch der Halle", voices3 = "Viele Stimmen, eine Geschichte", notes5 = "Tinte für die Erinnerung",
         },
     },
     enUS = {
@@ -182,6 +187,8 @@ local UI_TEXT = {
             guild = "Join a guild.", party = "Join a group for the first time.",
             mounts = "Mounts collected: %d.", critters = "Companion pets collected: %d.",
             gold = "Hold %d gold.", repFriendly = "Become Friendly with a faction.", repHonored = "Become Honored with a faction.", repExalted = "Reach Exalted with a faction.", bgWins = "Battlegrounds won: %d.",
+            chronShared = "Expeditions shared with the guild: %d.", chronChapters = "Chapters in the guild's chronicle: %d.",
+            chronVoices = "A chapter told by %d members of the guild.", chronNotes = "Shared expeditions with a memory written: %d.",
         },
         NAMES_AT70 = { level60 = "Sixty, and the Road Goes On" },
         NAMES = {
@@ -207,6 +214,8 @@ local UI_TEXT = {
             critters1 = "A Small Companion", critters10 = "Pockets Full of Friends", critters25 = "A Little Ark of Critters",
             gold10 = "A Few Good Coins", gold100 = "A Heavy Purse", gold1000 = "A Dragon's Hoard",
             repFriendly = "A Friendly Face", repHonored = "Honored Guest", repExalted = "Among the Exalted", bg1 = "First Blood on the Field", bg10 = "A Veteran of the Banners", bg50 = "The Warlord's Ledger", level70 = "Two Worlds Under My Boots",
+            chron1 = "A Tale for the Hall", chron5 = "Keeper of the Guild's Tales", chron15 = "The Guild's Chronicler",
+            chapters5 = "A Shelf of Shared Days", chapters20 = "The Hall's Great Book", voices3 = "Many Voices, One Tale", notes5 = "Ink for the Memory",
         },
     }, esES = {
             TAB = "Hazañas",
@@ -281,6 +290,8 @@ local UI_TEXT = {
                 repHonored = "Alcanza Honorable con una facción.",
                 repExalted = "Alcanza Exaltado con una facción.",
                 bgWins = "Campos de batalla ganados: %d.",
+                chronShared = "Expediciones compartidas con la hermandad: %d.", chronChapters = "Capítulos en la crónica de la hermandad: %d.",
+                chronVoices = "Un capítulo contado por %d miembros de la hermandad.", chronNotes = "Expediciones compartidas con un recuerdo escrito: %d.",
             },
             NAMES_AT70 = {
                 level60 = "Sesenta, y el camino continúa",
@@ -361,6 +372,8 @@ local UI_TEXT = {
                 bg10 = "Veteran{g:o|a} de los estandartes",
                 bg50 = "El libro del caudillo",
                 level70 = "Dos mundos bajo mis botas",
+                chron1 = "Una historia para el salón", chron5 = "{g:Guardián|Guardiana} de las historias", chron15 = "Cronista de la hermandad",
+                chapters5 = "Un estante de días compartidos", chapters20 = "El gran libro del salón", voices3 = "Muchas voces, una historia", notes5 = "Tinta para el recuerdo",
             },
         },
     ptBR = {
@@ -383,6 +396,8 @@ local UI_TEXT = {
             guild = "Entre numa guilda.", party = "Junte-se a um grupo pela primeira vez.",
             mounts = "Montarias reunidas: %d.", critters = "Mascotes reunidos: %d.",
             gold = "Tenha %d de ouro.", repFriendly = "Alcance o grau Amistoso com uma facção.", repHonored = "Alcance o grau Honrado com uma facção.", repExalted = "Alcance o grau Exaltado com uma facção.", bgWins = "Campos de batalha vencidos: %d.",
+            chronShared = "Expedições compartilhadas com a guilda: %d.", chronChapters = "Capítulos na crônica da guilda: %d.",
+            chronVoices = "Um capítulo contado por %d membros da guilda.", chronNotes = "Expedições compartilhadas com uma lembrança escrita: %d.",
         },
         NAMES_AT70 = { level60 = "Sessenta, e a Estrada Continua" },
         NAMES = {
@@ -408,6 +423,8 @@ local UI_TEXT = {
             critters1 = "Um Pequeno Companheiro", critters10 = "Bolsos Cheios de Amigos", critters25 = "Uma Arca de Bichinhos",
             gold10 = "Algumas Boas Moedas", gold100 = "Uma Bolsa Pesada", gold1000 = "O Tesouro de um Dragão",
             repFriendly = "Um Rosto Amigo", repHonored = "Hóspede de Honra", repExalted = "Entre os Exaltados", bg1 = "Primeiro Sangue no Campo", bg10 = "Uma Vida de Estandartes", bg50 = "O Livro do Senhor da Guerra", level70 = "Dois Mundos Sob as Minhas Botas",
+            chron1 = "Uma História para o Salão", chron5 = "{g:Guardião|Guardiã} das Histórias da Guilda", chron15 = "Cronista da Guilda",
+            chapters5 = "Uma Estante de Dias Compartilhados", chapters20 = "O Grande Livro do Salão", voices3 = "Muitas Vozes, Uma História", notes5 = "Tinta para a Memória",
         },
     },
     frFR = {
@@ -430,6 +447,8 @@ local UI_TEXT = {
             guild = "Rejoignez une guilde.", party = "Rejoignez un groupe pour la première fois.",
             mounts = "Montures réunies\194\160: %d.", critters = "Mascottes réunies\194\160: %d.",
             gold = "Possédez %d pièces d'or.", repFriendly = "Devenez Amical avec une faction.", repHonored = "Devenez Honoré avec une faction.", repExalted = "Atteignez Exalté avec une faction.", bgWins = "Champs de bataille gagnés\194\160: %d.",
+            chronShared = "Expéditions partagées avec la guilde\194\160: %d.", chronChapters = "Chapitres dans la chronique de la guilde\194\160: %d.",
+            chronVoices = "Un chapitre raconté par %d membres de la guilde.", chronNotes = "Expéditions partagées avec un souvenir écrit\194\160: %d.",
         },
         NAMES_AT70 = { level60 = "Soixante, et la route continue" },
         NAMES = {
@@ -455,6 +474,8 @@ local UI_TEXT = {
             critters1 = "Un petit compagnon", critters10 = "Des poches pleines d'amis", critters25 = "Une petite arche de bestioles",
             gold10 = "Quelques bonnes pièces", gold100 = "Une bourse bien lourde", gold1000 = "Le trésor d'un dragon",
             repFriendly = "Un visage ami", repHonored = "Hôte d'honneur", repExalted = "Parmi les exaltés", bg1 = "Premier sang sur le champ", bg10 = "Une vie de bannières", bg50 = "Le registre du seigneur de guerre", level70 = "Deux mondes sous mes bottes",
+            chron1 = "Un récit pour la grande salle", chron5 = "{g:Gardien|Gardienne} des récits de la guilde", chron15 = "{g:Chroniqueur|Chroniqueuse} de la guilde",
+            chapters5 = "Une étagère de jours partagés", chapters20 = "Le grand livre de la salle", voices3 = "Plusieurs voix, un seul récit", notes5 = "De l'encre pour la mémoire",
         },
     },
 }
@@ -474,7 +495,7 @@ local CATS = {
 -- `secret` keeps the name hidden until the feat is done.
 -- `since` is the version of the list in which a goal came: a diary that already looked at the list marks the ones that
 -- came later quietly (no page, no notice), whatever they find already done.
-local GOALS_VERSION = 6
+local GOALS_VERSION = 7
 local GOALS = {
     { id = "level10", cat = "road", tier = 1, fact = "level", target = 10, since = 2 },
     { id = "level20", cat = "road", tier = 2, fact = "level", target = 20, since = 2 },
@@ -554,6 +575,14 @@ local GOALS = {
     { id = "bg50", cat = "war", tier = 4, fact = "bgWins", target = 50, since = 5 },
     -- the Burning Crusade (version 6): a goal for the level cap of a client where it is seventy (listed only there)
     { id = "level70", cat = "road", tier = 5, fact = "level", target = 70, since = 6, cap = 70 },
+    -- the Guild Chronicle (version 7): expeditions shared (each once), the chapters of the guild's book, its voices
+    { id = "chron1", cat = "company", tier = 1, fact = "chronShared", target = 1, since = 7 },
+    { id = "chron5", cat = "company", tier = 3, fact = "chronShared", target = 5, since = 7 },
+    { id = "chron15", cat = "company", tier = 4, fact = "chronShared", target = 15, since = 7 },
+    { id = "notes5", cat = "company", tier = 2, fact = "chronNotes", target = 5, since = 7 },
+    { id = "chapters5", cat = "company", tier = 2, fact = "chronChapters", target = 5, since = 7 },
+    { id = "chapters20", cat = "company", tier = 4, fact = "chronChapters", target = 20, since = 7 },
+    { id = "voices3", cat = "company", tier = 3, fact = "chronVoices", target = 3, since = 7, secret = true },
 }
 -- Points follow the rarity of the seal (common .. legendary). They are worked out when shown, from the goals reached,
 -- so a change of value needs no change to what is saved.
@@ -680,6 +709,9 @@ local function Facts()
     f.petLevel, f.reunions = stats.petLevel or 0, stats.reunions or 0
     f.guild = stats.guild
     f.days = stats.daysN or 0
+    -- the Guild Chronicle (ChronicleTab.lua): what this character shared, and the guild's book
+    local okC, chron = pcall(function() return ns.ChronicleTab and ns.ChronicleTab.GoalFacts and ns.ChronicleTab.GoalFacts() end)
+    if okC and type(chron) == "table" then for k, v in pairs(chron) do f[k] = v end end
     return f
 end
 ns.GoalFacts = Facts
@@ -788,9 +820,9 @@ local function BuildGoalsTab(panel)
     local muted = SkaldAPI.C_MUTED or { 0.42, 0.29, 0.17 }
     local sealPath = "Interface\\AddOns\\Skald\\Textures\\seal"
 
-    SkaldAPI.PageHeading(panel, UI.TAB, 0)
+    SkaldAPI.PageHeading(panel, UI.TAB, 0, L.EDITORIAL.GOALS)
     local total, titleLine, pointsBar, header   -- the band under the heading, made once the bar is defined
-    local rightTitle = SkaldAPI.PageHeading(panel, "", RIGHT_X)
+    local rightTitle = SkaldAPI.PageHeading(panel, "", RIGHT_X, L.EDITORIAL.GOALS)
 
     -- A bar: the frame of the picture over a gold fill.
     local function MakeBar(parent, width, height)
@@ -840,7 +872,7 @@ local function BuildGoalsTab(panel)
     -- The band under the heading: the title the points earn, the goals and points, and a bar toward the next title.
     header = CreateFrame("Frame", nil, panel)
     header:SetSize(CW, 48)
-    header:SetPoint("TOPLEFT", 0, -42)   -- below the rule of the heading
+    header:SetPoint("TOPLEFT", 0, -54)   -- below the common title, caption and divider
     header:EnableMouse(true)
     local emblem = header:CreateTexture(nil, "ARTWORK")
     emblem:SetSize(26, 26)
@@ -872,7 +904,7 @@ local function BuildGoalsTab(panel)
     for i, cat in ipairs(CATS) do
         local row = CreateFrame("Button", nil, panel)
         row:SetSize(CW, 38)
-        row:SetPoint("TOPLEFT", 0, -98 - (i - 1) * 42)
+        row:SetPoint("TOPLEFT", 0, -108 - (i - 1) * 40)
         row.icon = row:CreateTexture(nil, "ARTWORK")
         row.icon:SetSize(30, 30)
         row.icon:SetPoint("LEFT", 4, 0)
@@ -975,7 +1007,7 @@ local function BuildGoalsTab(panel)
                 shown = shown + 1
                 visibleCats[#visibleCats + 1] = i
                 row:ClearAllPoints()
-                row:SetPoint("TOPLEFT", 0, -98 - (shown - 1) * 42)
+                row:SetPoint("TOPLEFT", 0, -108 - (shown - 1) * 40)
                 row.count:SetText(string.format(UI.OF, d, n))
                 row.bar:Set(n > 0 and d / n or 0)
                 totalDone, totalAll = totalDone + d, totalAll + n

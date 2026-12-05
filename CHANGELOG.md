@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.0
+
+- **The Guild Chronicle is a real book now.** With a guild, the Chronicle tab shows the chapters your guild shared: the map of the dungeon, the bosses, how many accounts keep it, and the memories written by each author. Sharing is on by default (it only listens and shows the book; nothing is sent until you press Share); `/skald chronicle share off` turns it off and is remembered
+- **Contents page**: the first spread lists your expeditions (newest first, with what became of each: waiting for you, shared, kept for me, dismissed) and the guild's chapters. Click an expedition to share or keep it, older ones too; click a chapter to read it. The corners of the book turn to the chapters
+- **A notice after each dungeon** (out of the instance and out of combat) tells you an expedition is ready for the Chronicle; clicking it opens the tab on that expedition. Once per expedition
+- **Before sharing** the page shows exactly what will be sent: the place, the time, every boss and the names that will appear. Share, Keep for me or Dismiss; a shared or kept expedition gets its own stamp
+- **Seven new feats** in Company: share 1, 5 and 15 expeditions, share 5 with a memory written, 5 and 20 chapters in the guild's book, and a secret one
+- **A common look for the tabs**: title, italic caption and flourish at the top of every page; Journeys reads with the type and hour above each page; the Index card shows the map with the region's totals; the Cartographer fits two rows of maps. Page numbers stay in Journeys and the Saga
+- **The Saga reads evenly**: the same spacing between every line of a paragraph (it jumped where the text went round the drop cap and the sketches), the drop cap closer to its word, and the titles of facing pages level
+- Web Reader: new entry page and the same reading layout as the book
+- Seen in the game: the Chronicle between two players of one guild (outside instances and combat), the live book and the Saga pages. The contents page, the notice and the feats have only been run in the simulation so far: please report what you see
+
 ## 1.2.1
 
 - **Guild Chronicle sharing, first step** (off until you turn it on): `/skald chronicle share on` lets this character hear the contributions of its guild, and `/skald chronicle send` shares your last dungeon with bosses on the guild channel. Each guild has one book for all your characters in it; a copy that arrives twice changes nothing, a newer revision replaces the older, and nothing heard on a group channel is kept. `/skald chronicle status` shows what was sent and kept. The Chronicle tab still shows its demo: reading the shared chapters in the book comes next

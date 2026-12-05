@@ -120,6 +120,10 @@ with sync_playwright() as p:
         assert page.locator('#sheet .saga-lead').count() == 2, 'chapter opening letters missing'
         assert page.locator('#sheet .saga-epilogue img').get_attribute('src') == 'img/ui_saga_epilogue.png'
         assert not result['clipped'], json.dumps(result['clipped'])
+        assert page.locator('#sheet .run').count() == 0, 'running heads took space from the pages'
+        assert page.locator('#sheet .page:not(.journal-page):not(.saga-page) .pnum').count() == 0, 'utility page gained a narrative folio'
+        assert page.locator('#sheet .journal-page .pnum img').count() > 0, 'journal lost its laurel folios'
+        assert page.locator('#sheet .entry:not(.day) .entry-meta .tag').count() > 0, 'entry type captions missing'
         assert not result['xss']
         if paper == 'clean': page.pdf(path=str(OUT / 'reader-print.pdf'), print_background=True, prefer_css_page_size=True)
         page.emulate_media(media='screen')
@@ -144,7 +148,7 @@ with sync_playwright() as p:
         assert page.locator('html').get_attribute('data-paper') == paper
         colors = page.evaluate('''() => {
           const color = s => getComputedStyle(document.querySelector(s)).color;
-          return { ink: color('.cover h2'), muted: color('.run'), bg: getComputedStyle(document.querySelector('.page')).backgroundColor,
+          return { ink: color('.cover h2'), muted: color('.sub'), bg: getComputedStyle(document.querySelector('.page')).backgroundColor,
             blend: getComputedStyle(document.querySelector('.page')).backgroundBlendMode };
         }''')
         assert colors['blend'] == 'multiply' and colors['bg'] == 'rgb(40, 45, 46)', colors

@@ -4,6 +4,7 @@
 --
 -- Loaded after ZoneCard.lua (its table of maps, ZC.ART) and Goals.lua (the pattern of a tab with a pager).
 local _, ns = ...
+local L = ns.LOCALES[GetLocale()] or ns.LOCALES.enUS
 
 local UI_TEXT = {
     deDE = {
@@ -68,11 +69,11 @@ ns.Cartographer = C
 
 C.COLS, C.ROWS = 2, 4                 -- the cells on one page; two pages make a spread
 C.PER_PAGE = C.COLS * C.ROWS
-C.THUMB_W, C.THUMB_H = 150, 75   -- the frame (map_thumb_frame) leaves 88% of its width free: it is drawn 1/0.88 larger
+C.THUMB_W, C.THUMB_H = 124, 62   -- two lines of the existing Small font fit below each 2:1 map
 C.BIG_W = 300                   -- a map shown big, in a group of four or fewer
 C.MAX_PITCH = 150                -- how far apart the rows of a short page are put
-C.GRID_H = 384                  -- from the heading (y 46) to the foot of the page (430)
-C.CELL_W, C.CELL_H = 170, 96   -- four rows from y 46 end at 430, inside the 440 of the panel and above the page corner (the curl)
+C.GRID_H = 360                  -- below the common header and the charted count, y 70..430
+C.CELL_W, C.CELL_H = 170, 90
 
 -- The maps of this client with a drawing: the map must exist in the game (a Burning Crusade land does not on an
 -- older client), sorted by the name the game gives it, accents and case folded so the order is natural.
@@ -247,9 +248,11 @@ local function BuildTab(panel)
     local muted = SkaldAPI.C_MUTED or { 0.42, 0.29, 0.17 }
     local TEX = "Interface\\AddOns\\Skald\\Textures\\skald2\\"
 
-    SkaldAPI.PageHeading(panel, UI.TITLE, 0)
+    local leftHeading = SkaldAPI.PageHeading(panel, UI.TITLE, 0, L.EDITORIAL.MAPS)
+    local rightHeading = SkaldAPI.PageHeading(panel, UI.TITLE, RIGHT_X, L.EDITORIAL.MAPS)
+    C.headings = { leftHeading, rightHeading }
     local count = panel:CreateFontString(nil, "OVERLAY", "SkaldSmall")
-    count:SetPoint("TOPLEFT", RIGHT_X, -12)
+    count:SetPoint("TOPLEFT", RIGHT_X, -52)
     count:SetWidth(CW)
     count:SetJustifyH("CENTER")
     ns.ThemeText(count, muted[1], muted[2], muted[3])
@@ -267,8 +270,8 @@ local function BuildTab(panel)
             local col, row = (i - 1) % C.COLS, math.floor((i - 1) / C.COLS)
             local cell = CreateFrame("Button", nil, panel)
             cell:SetSize(C.CELL_W, C.CELL_H)
-            cell:SetPoint("TOPLEFT", x0 + col * C.CELL_W, -46 - row * C.CELL_H)
-            cell.slotX, cell.slotY, cell.page = x0 + col * C.CELL_W, 46 + row * C.CELL_H, side
+            cell:SetPoint("TOPLEFT", x0 + col * C.CELL_W, -70 - row * C.CELL_H)
+            cell.slotX, cell.slotY, cell.page = x0 + col * C.CELL_W, 70 + row * C.CELL_H, side
             cell.map = cell:CreateTexture(nil, "ARTWORK")
             cell.map:SetSize(C.THUMB_W, C.THUMB_H)
             cell.map:SetPoint("TOP", 0, -2)
@@ -285,6 +288,7 @@ local function BuildTab(panel)
             cell.name = cell:CreateFontString(nil, "OVERLAY", "SkaldSmall")
             cell.name:SetPoint("TOP", cell.map, "BOTTOM", 0, -2)
             cell.name:SetWidth(C.CELL_W - 6)
+            cell.name:SetHeight(24)
             cell.name:SetJustifyH("CENTER")
             cell:SetScript("OnEnter", function(self)
                 if not self.info then return end
@@ -307,10 +311,10 @@ local function BuildTab(panel)
         if not big then
             cell:SetSize(C.CELL_W, C.CELL_H)
             -- the rows of a page with fewer than four are spread out and centred between the heading and the foot
-            local row = (cell.slotY - 46) / C.CELL_H
+            local row = (cell.slotY - 70) / C.CELL_H
             rows = math.max(1, math.min(4, rows or 4))
             local pitch = math.min(C.MAX_PITCH, C.GRID_H / rows)
-            local top = 46 + (C.GRID_H - rows * pitch) / 2 + (pitch - C.CELL_H) / 2
+            local top = 70 + (C.GRID_H - rows * pitch) / 2 + (pitch - C.CELL_H) / 2
             cell:SetPoint("TOPLEFT", panel, "TOPLEFT", cell.slotX, -(top + row * pitch))
             cell.map:SetSize(C.THUMB_W, C.THUMB_H)
             cell.map:SetPoint("TOP", cell, "TOP", 0, -2)
@@ -320,14 +324,15 @@ local function BuildTab(panel)
             cell.stamp:SetPoint("CENTER", cell.map, "BOTTOMRIGHT", -8, 8)
             cell.name:SetPoint("TOP", cell.map, "BOTTOM", 0, -2)
             cell.name:SetWidth(C.CELL_W - 6)
+            cell.name:SetHeight(24)
             cell.slot = nil
         else
-            local mw = C.BIG_W
+            local gap = 14
+            local mw = math.min(C.BIG_W, ((C.GRID_H - gap) / 2 - 28) * 2 * 0.88)
             local mh = mw / 2                                   -- the proportion of the drawings, 2 to 1
             local fh = mh / 0.88                                -- the frame is drawn larger than the drawing
             local cellH = fh + 28                               -- the frame and the name under it
-            local gap = 14
-            local top = 46 + math.max(0, (C.GRID_H - (2 * cellH + gap)) / 2)   -- centred between the heading and the foot
+            local top = 70 + math.max(0, (C.GRID_H - (2 * cellH + gap)) / 2)
             cell:SetSize(CW, cellH)
             cell:SetPoint("TOPLEFT", panel, "TOPLEFT", (cell.page == 0 and 0 or RIGHT_X), -(top + (slot - 1) * (cellH + gap)))
             cell.map:SetSize(mw, mh)
@@ -338,6 +343,7 @@ local function BuildTab(panel)
             cell.stamp:SetPoint("CENTER", cell.map, "BOTTOMRIGHT", -12, 12)
             cell.name:SetPoint("TOP", cell, "TOP", 0, -(fh + 1))
             cell.name:SetWidth(CW - 6)
+            cell.name:SetHeight(24)
             cell.slot = slot
         end
     end
@@ -396,6 +402,7 @@ local function BuildTab(panel)
     function Refresh()
         local list = C.List()
         local inDetail = detail ~= nil
+        for _, part in ipairs({ leftHeading, leftHeading.subtitle, leftHeading.rule }) do part:SetShown(not inDetail) end
         back:SetShown(inDetail)
         if card then card:SetShown(inDetail) end
         for _, row in ipairs(rows) do row:Hide() end
@@ -409,7 +416,7 @@ local function BuildTab(panel)
             end
             if card then
                 card:ClearAllPoints()
-                card:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, -44)
+                card:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, 0)
                 pcall(card.Set, card, detail.id)
                 card:Show()
             end

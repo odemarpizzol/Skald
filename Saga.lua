@@ -1119,12 +1119,21 @@ local function Compose(slot, c, width, fullWidth, artHeight)
     slot.capShadow:SetShown(cap ~= nil)
     slot.lead:SetShown(cap ~= nil)
     slot.middle:Hide()
+    -- The paragraph is told in up to three text boxes (beside the drop cap, beside the sketch, the full width). The
+    -- height a box reports ends at its last line, without the spacing that follows a line, so the next box must add it
+    -- back or the rhythm of the lines jumps where the boxes meet (seen in the game on 2026-12-05). A new paragraph
+    -- between two boxes leaves one blank line, as "\n\n" does inside a box.
+    local one = TextHeight(slot.body, "X")
+    local step = TextHeight(slot.body, "X\nX") - one
+    local lineGap = math.max(0, step - one)
+    local paraGap = lineGap + step
     local leadH, gap, bodyText = 0, 0, c.text
     if cap then
         slot.cap:SetText(cap)
         slot.capShadow:SetText(cap)
         local okW, capWidth = pcall(slot.cap.GetStringWidth, slot.cap)
-        local capW = math.max(24, (okW and type(capWidth) == "number" and capWidth or 24) + 5)
+        -- the rest of the word follows the capital closely ("M eu" read as two words with a wider gap)
+        local capW = math.max(22, (okW and type(capWidth) == "number" and capWidth or 24) + 2)
         slot.lead:SetWidth(math.max(20, width - capW))
         slot.lead:ClearAllPoints()
         slot.lead:SetPoint("TOPLEFT", slot.title, "BOTTOMLEFT", capW, -32)
@@ -1134,9 +1143,10 @@ local function Compose(slot, c, width, fullWidth, artHeight)
         leadH = math.max(TextHeight(slot.lead, lead, c.marks), twoLines)
         slot.lead:SetHeight(leadH)
         bodyText = remainder
+        if remainder ~= "" then gap = lineGap end
         if others ~= "" then
             bodyText = bodyText .. (remainder ~= "" and "\n\n" or "") .. others
-            if remainder == "" then gap = 12 end
+            if remainder == "" then gap = paraGap end
         end
     end
     local used = leadH + gap
@@ -1149,7 +1159,12 @@ local function Compose(slot, c, width, fullWidth, artHeight)
         slot.middle:SetHeight(math.max(1, middleH))
         if beside == "" then slot.middle:SetText("") end
         slot.middle:SetShown(beside ~= "")
-        used = math.max(artHeight, used + middleH) + (paragraph and tail ~= "" and 12 or 0)
+        if tail ~= "" then
+            -- the same paragraph goes on under the sketch: one line's spacing; a new one: a blank line
+            used = math.max(artHeight, used + middleH + (paragraph and paraGap or lineGap))
+        else
+            used = math.max(artHeight, used + middleH)
+        end
         bodyText = tail
     end
     slot.body:SetWidth(fullWidth or width)
@@ -1175,10 +1190,19 @@ local function BuildSagaTab(panel)
             ns.ThemeText(slot.title, SkaldAPI.C_HEAD[1], SkaldAPI.C_HEAD[2], SkaldAPI.C_HEAD[3])
             -- the flourish under the title (its picture has a clear margin: 422 of 512 across)
             slot.rule = panel:CreateTexture(nil, "ARTWORK")
-            slot.rule:SetSize(CW * 0.8 * 512 / 422, CW * 0.8 * 64 / 422)
-            slot.rule:SetPoint("TOP", slot.title, "BOTTOM", 0, 6)
-            slot.rule:SetTexture("Interface\\AddOns\\Skald\\Textures\\ui_saga_divider")
+            slot.rule:SetSize(130, 8)
+            slot.rule:SetPoint("TOP", slot.title, "BOTTOM", 0, -19)
+            slot.rule:SetTexture("Interface\\AddOns\\Skald\\Textures\\skald2\\rule")
+            slot.rule:SetTexCoord(0, 160 / 256, 0, 14 / 16)
             ns.ThemeTint(slot.rule, "ornament")
+            if n == 1 then
+                slot.subtitle = panel:CreateFontString(nil, "OVERLAY", "SkaldItalic")
+                slot.subtitle:SetPoint("TOP", slot.title, "BOTTOM", 0, -3)
+                slot.subtitle:SetSize(CW, 14)
+                slot.subtitle:SetJustifyH("CENTER")
+                slot.subtitle:SetText((ns.LOCALES[ns.LocaleKey()] or ns.LOCALES.enUS).EDITORIAL.READ)
+                ns.ThemeText(slot.subtitle, SkaldAPI.C_MUTED[1], SkaldAPI.C_MUTED[2], SkaldAPI.C_MUTED[3])
+            end
             slot.capShadow = panel:CreateFontString(nil, "OVERLAY", "SkaldDrop")
             ns.ThemeText(slot.capShadow, 0.89, 0.69, 0.31, 1, { 0.10, 0.08, 0.05 })
             slot.capShadow:SetPoint("TOPLEFT", slot.title, "BOTTOMLEFT", 1, -34)
@@ -1246,7 +1270,7 @@ local function BuildSagaTab(panel)
             local stackedArt = alone and SKETCH[page[1].key] ~= nil   -- a chapter alone with a sketch: the text above, the picture large below it, as the Epilogue
             local top = 0
             if stackedArt then
-                top = -10
+                top = 0   -- level with the title of the facing page (it stood 10 px lower: seen 2026-12-05)
             elseif alone then
                 local okH, h = pcall(ChapterHeight, page[1], fontSize, CW)
                 if okH and type(h) == "number" then top = -math.max(0, math.floor((PAGE_HEIGHT - h) / 2 - 10)) end
@@ -1265,6 +1289,7 @@ local function BuildSagaTab(panel)
                 end
                 slot.title:SetShown(c ~= nil)
                 slot.rule:SetShown(c ~= nil)
+                if slot.subtitle then slot.subtitle:SetShown(c ~= nil) end
                 slot.body:SetShown(c ~= nil)
                 if not c then slot.cap:Hide(); slot.capShadow:Hide(); slot.lead:Hide(); slot.middle:Hide() end
                 if c then slot.title:SetText(c.title) end

@@ -13,6 +13,7 @@
 --
 -- Loaded after Cartographer.lua; it uses SkaldAPI (AddTab, Render, OpenEntry, MakeButton...).
 local _, ns = ...
+local PAGE_TEXT = (ns.LOCALES[ns.LocaleKey()] or ns.LOCALES.enUS).EDITORIAL
 
 local UI_TEXT = {
     deDE = {
@@ -1107,9 +1108,9 @@ local function BuildBattleground(panel, sheet)
     local muted = SkaldAPI.C_MUTED or { 0.42, 0.29, 0.17 }
 
     local TEX = "Interface\\AddOns\\Skald\\Textures\\skald2\\"
-    SkaldAPI.PageHeading(panel, UI.FIELDS, RIGHT_X)
+    SkaldAPI.PageHeading(panel, UI.FIELDS, RIGHT_X, PAGE_TEXT.PVP)
     -- the seal stands to the left of the title's own letters, whatever the language makes of their width
-    local title = SkaldAPI.PageHeading(panel, UI.TITLE, 0)
+    local title = SkaldAPI.PageHeading(panel, UI.TITLE, 0, PAGE_TEXT.PVP)
     local seal = panel:CreateTexture(nil, "ARTWORK")
     seal:SetSize(40, 40)
     local okW, titleW = pcall(function() return title:GetStringWidth() end)
@@ -1274,8 +1275,8 @@ local function PageKit(panel, rightTitle)
     local head = SkaldAPI.C_HEAD or { 0.43, 0.12, 0.10 }
     local muted = SkaldAPI.C_MUTED or { 0.42, 0.29, 0.17 }
     local tex = "Interface\\AddOns\\Skald\\Textures\\skald2\\"
-    SkaldAPI.PageHeading(panel, UI.TITLE, 0)
-    local rightHeading = SkaldAPI.PageHeading(panel, rightTitle, rx)
+    SkaldAPI.PageHeading(panel, UI.TITLE, 0, PAGE_TEXT.PVP)
+    local rightHeading = SkaldAPI.PageHeading(panel, rightTitle, rx, PAGE_TEXT.PVP)
     local function Text(x, y, width, text, font, color, align)
         local f = panel:CreateFontString(nil, "OVERLAY", font or "SkaldBody")
         f:SetPoint("TOPLEFT", x, y)

@@ -2576,7 +2576,7 @@ K.PAGE_XS = { 112, 548 }
 K.CW = K.PAGE_SW - 66                  -- the width of text on a page
 K.TOP_Y = 48
 K.PAGE_H = 438                          -- the height of text on a page
-K.ENTRY_X = 80                          -- icon (24) | time (40) | text, gaps of 8
+K.ENTRY_X = 34                          -- icon, then a caption above the reading column
 K.NOTE_BTN_H = 52                       -- the room at the foot of a day for the quill button
 K.GAP = 11
 K.INDEX_ROW = 22
@@ -2859,6 +2859,8 @@ local function ShowToast(e, titleText, bodyText, lines, seconds)
             if self.entry and self.entry.sample then return end
             if button == "LeftButton" and window then
                 -- the page that was written, lit; without it, the newest day
+                -- a notice about a tab (the Chronicle's new expedition) opens that tab
+                if self.entry and self.entry.section then window:ShowSection(self.entry.section); window:Show(); return end
                 if not (self.entry and window:OpenEntry(self.entry)) then window:ShowSection("days", true); window:Show() end
             end
         end)
@@ -3360,6 +3362,16 @@ local function CreateWindow()
             r.time:SetWidth(40)
             r.time:SetJustifyH("LEFT")
             ns.ThemeText(r.time, K.C_TIME[1], K.C_TIME[2], K.C_TIME[3])
+            r.time:SetFontObject("SkaldSmall")
+            r.meta = s.frame:CreateFontString(nil, "OVERLAY", "SkaldSmall")
+            r.meta:SetWidth(K.CW - K.ENTRY_X - 64)
+            r.meta:SetJustifyH("LEFT")
+            r.meta:SetJustifyV("TOP")
+            r.meta:SetWordWrap(true)
+            r.meta:SetSpacing(1)
+            r.separator = s.frame:CreateTexture(nil, "ARTWORK", nil, 1)
+            r.separator:SetHeight(1)
+            ns.ThemeFill(r.separator, K.C_MUTED[1], K.C_MUTED[2], K.C_MUTED[3], 0.22)
             r.text = s.frame:CreateFontString(nil, "OVERLAY", "SkaldEntry")
             r.text:SetJustifyH("LEFT")
             r.text:SetJustifyV("TOP")
@@ -3465,6 +3477,15 @@ local function CreateWindow()
         meter:SetWidth(width)
         meter:SetText(text)
         return math.max(16, meter:GetStringHeight() or 16)
+    end
+    local captionMeter = f:CreateFontString(nil, "OVERLAY", "SkaldSmall")
+    captionMeter:SetWordWrap(true)
+    captionMeter:SetSpacing(1)
+    captionMeter:Hide()
+    local function MeasureCaption(text, width)
+        captionMeter:SetWidth(width)
+        captionMeter:SetText(text)
+        return math.max(14, captionMeter:GetStringHeight() or 14)
     end
     local meterNote = f:CreateFontString(nil, "OVERLAY", "SkaldNote")
     meterNote:SetWordWrap(true)
@@ -3970,7 +3991,7 @@ local function CreateWindow()
         end
         -- the rows go page by page by their height: a chapter after the first row of a page has a gap above it
         local chunks, chunk, used = { {} }, 1, 0
-        local limit = K.PAGE_H - 50
+        local limit = K.PAGE_H - 74
         for _, row in ipairs(rows) do
             local h = K.INDEX_ROW + ((row.chapter and used > 0) and K.INDEX_GAP or 0)
             if used + h > limit and used > 0 then
@@ -4005,21 +4026,25 @@ local function CreateWindow()
                 else
                     ink = writingInk
                 end
-                local head = ""
+                local head = Hex(K.C_MUTED) .. ((L.TOAST_KIND and L.TOAST_KIND[e.kind])
+                    or (e.kind == "note" and L.EDITORIAL.NOTE)
+                    or (e.kind == "death" and L.EDITORIAL.FALL)
+                    or (e.kind == "zone" and L.EDITORIAL.LAND) or L.EDITORIAL.READ) .. "|r"
                 if e.kind ~= "note" and ns.PlaceName(e) ~= lastZone then
                     local place = ns.PlaceName(e)
-                    if KnownZone(place) then head = Hex(K.C_MUTED) .. ZoneIconTag(e.m) .. place .. "|r" end
+                    if KnownZone(place) then head = head .. " · " .. Hex(K.C_MUTED) .. place .. "|r" end
                     lastZone = place
                 end
                 if isQuest and e.tier >= 2 and L.TIERS[e.tier] then
                     head = head .. (head ~= "" and "  -  " or "") .. Hex(ink) .. L.TIERS[e.tier] .. "|r"
                 end
                 local text = RenderEntry(e)
-                local bodyInk = ns.IsDarkMode() and writingInk or ink
+                local bodyInk = writingInk
                 if e.kind == "loot" then text = text:gsub("|r", "|r" .. Hex(bodyInk)) end
                 local body = Hex(bodyInk) .. text .. "|r"
                 blocks[#blocks + 1] = {
-                    text = (head ~= "" and (head .. "\n") or "") .. body,
+                    text = body,
+                    caption = head,
                     time = date("%H:%M", e.t),
                     timeInk = ns.IsDarkMode() and e.kind == "death" and K.INK.death or K.C_TIME,
                     link = (e.kind == "loot" and type(e.arg) == "string") and e.arg or nil,
@@ -4034,7 +4059,7 @@ local function CreateWindow()
             end
 
             local page = { type = "day", day = day, blocks = {}, first = true }
-            local y = 70
+            local y = 66
             pages[#pages + 1] = page
             -- the last block of the day leaves room for the quill and the doodles, else it goes to a page of its own
             local fullLimit = math.floor(K.PAGE_H * ns.DensityCfg().fill)
@@ -4044,12 +4069,14 @@ local function CreateWindow()
                 local noteH = block.note and MeasureNote(block.note, K.CW - K.ENTRY_X - 22 - 16) or 0
                 block.mainH = mainH
                 block.noteH = noteH
-                block.h = math.max(24, mainH + (noteH > 0 and (noteH + 6) or 0))
+                block.captionH = block.caption and MeasureCaption(block.caption, K.CW - K.ENTRY_X - 64) or 0
+                block.bodyY = block.caption and (block.captionH + 4) or 0
+                block.h = math.max(24, block.bodyY + mainH + (noteH > 0 and (noteH + 6) or 0))
                 local limit = (i == #blocks) and lastLimit or fullLimit
                 if y + block.h > limit and #page.blocks > 0 then
                     page = { type = "day", day = day, blocks = {}, first = false }
                     pages[#pages + 1] = page
-                    y = 40
+                    y = 66
                 end
                 page.blocks[#page.blocks + 1] = block
                 if block.entry then entryPage[block.entry] = #pages
@@ -4093,7 +4120,7 @@ local function CreateWindow()
 
     local function Clear(s)
         for _, fs in pairs(s.texts) do fs:Hide() end
-        for _, r in pairs(s.rows) do r.icon:Hide(); r.time:Hide(); r.text:Hide(); r.hit:Hide(); r.star:Hide(); r.flash:Hide(); r.note:Hide(); r.noteLine:Hide() end
+        for _, r in pairs(s.rows) do r.icon:Hide(); r.time:Hide(); r.meta:Hide(); r.separator:Hide(); r.text:Hide(); r.hit:Hide(); r.star:Hide(); r.flash:Hide(); r.note:Hide(); r.noteLine:Hide() end
         for _, b in pairs(s.lines) do b:Hide() end
         if s.note then s.note:Hide() end
         if s.noteArea and not editing then s.noteArea:Hide() end
@@ -4163,6 +4190,8 @@ local function CreateWindow()
             head:SetJustifyH("CENTER")
             ns.ThemeText(head, K.C_HEAD[1], K.C_HEAD[2], K.C_HEAD[3])
             head:SetText(text)
+            local width = head:GetStringWidth()
+            if type(width) == "number" and width > K.CW then head:SetFontObject("SkaldSec") end
             head:Show()
             return head
         end
@@ -4186,10 +4215,14 @@ local function CreateWindow()
                     end
                 end
             end
-            if page.first then
+            if page.first or #page.rows > 0 then
                 Heading(L.INDEX_TITLE, K.TOP_Y + 4)
-                Rule(s, K.TOP_Y + 32)
-                y = K.TOP_Y + 56
+                s.sub:SetFontObject("SkaldItalic")
+                s.sub:ClearAllPoints(); s.sub:SetPoint("TOPLEFT", px, -(K.TOP_Y + 29))
+                ns.ThemeText(s.sub, K.C_MUTED[1], K.C_MUTED[2], K.C_MUTED[3])
+                s.sub:SetText(L.EDITORIAL.INDEX); s.sub:Show()
+                Rule(s, K.TOP_Y + 46)
+                y = K.TOP_Y + 74
                 if #page.rows == 0 then
                     local msg = SideText(s, 2)
                     msg:ClearAllPoints()
@@ -4244,7 +4277,8 @@ local function CreateWindow()
             local weather = ns.WeatherOf(day.zmap)
             local sub = s.sub
             sub:ClearAllPoints()
-            sub:SetPoint("TOPLEFT", px, -(K.TOP_Y + 28))
+            sub:SetPoint("TOPLEFT", px, -(K.TOP_Y + 25))
+            sub:SetFontObject("SkaldItalic")
             ns.ThemeText(sub, 1, 1, 1)
             local where = KnownZone(day.zone)
             -- the small sun stays on a day whose land has no weather stamp of its own
@@ -4252,11 +4286,16 @@ local function CreateWindow()
             sub:SetText(string.format("%s%s%s%s|r", stamp, Hex(K.C_MUTED),
                 date(L.DAY_DATE, day.t), where and ("  -  " .. where) or ""))
             sub:Show()
-            Rule(s, K.TOP_Y + 56)
-            y = 70
+            Rule(s, K.TOP_Y + 43)
+            y = 66
         else
             Heading(string.format(L.CONTINUED, day.number), K.TOP_Y, "SkaldHead2")
-            y = 40
+            s.sub:ClearAllPoints(); s.sub:SetPoint("TOPLEFT", px, -(K.TOP_Y + 25))
+            s.sub:SetFontObject("SkaldItalic")
+            ns.ThemeText(s.sub, K.C_MUTED[1], K.C_MUTED[2], K.C_MUTED[3])
+            s.sub:SetText(date(L.DAY_DATE, day.t)); s.sub:Show()
+            Rule(s, K.TOP_Y + 43)
+            y = 66
         end
         local n = 0
         for _, block in ipairs(page.blocks) do
@@ -4294,25 +4333,22 @@ local function CreateWindow()
                 r.icon:SetPoint("TOPLEFT", px, -top)
                 r.icon:SetTexture(block.icon)
                 r.icon:Show()
-                -- a faint line down the icons: the day runs from one time to the next
-                if not s.timeline then
-                    s.timeline = s.frame:CreateTexture(nil, "ARTWORK", nil, 1)
-                    s.timeline:SetWidth(2)
-                    ns.ThemeFill(s.timeline, K.C_MUTED[1], K.C_MUTED[2], K.C_MUTED[3], 0.3)
-                end
-                if not s.timelineTop then s.timelineTop = top end
-                s.timeline:ClearAllPoints()
-                s.timeline:SetPoint("TOPLEFT", s.frame, "TOPLEFT", px + 11, -(s.timelineTop + 12))
-                s.timeline:SetPoint("BOTTOMLEFT", s.frame, "TOPLEFT", px + 11, -(top + 12))
-                s.timeline:SetShown(top > s.timelineTop)
                 r.time:ClearAllPoints()
-                r.time:SetPoint("TOPLEFT", px + 32, -(top + 4))
+                r.time:SetPoint("TOPLEFT", px + K.CW - 62, -(top + 1))
                 r.time:SetText(block.time)
                 local timeInk = block.timeInk or K.C_TIME
                 ns.ThemeText(r.time, timeInk[1], timeInk[2], timeInk[3])
                 r.time:Show()
+                r.meta:ClearAllPoints()
+                r.meta:SetPoint("TOPLEFT", px + K.ENTRY_X, -(top + 1))
+                r.meta:SetText(block.caption or "")
+                r.meta:Show()
+                r.separator:ClearAllPoints()
+                r.separator:SetPoint("TOPLEFT", px, -(top + block.h + 5))
+                r.separator:SetWidth(K.CW)
+                r.separator:Show()
                 r.text:ClearAllPoints()
-                r.text:SetPoint("TOPLEFT", px + K.ENTRY_X, -(top + 2))
+                r.text:SetPoint("TOPLEFT", px + K.ENTRY_X, -(top + (block.bodyY or 0)))
                 r.text:SetWidth(K.CW - K.ENTRY_X - 22)
                 r.text:SetText(block.text)
                 r.text:Show()
@@ -4332,7 +4368,7 @@ local function CreateWindow()
                 r.flash:SetSize(K.CW + 8, block.h + 4)
                 r.flash:SetShown(block.entry ~= nil and block.entry == f.flashEntry)
                 if block.note then
-                    local noteTop = top + 2 + (block.mainH or 0) + 4
+                    local noteTop = top + (block.bodyY or 0) + (block.mainH or 0) + 4
                     r.note:ClearAllPoints()
                     r.note:SetPoint("TOPLEFT", s.frame, "TOPLEFT", px + K.ENTRY_X + 14, -noteTop)
                     r.note:SetWidth(K.CW - K.ENTRY_X - 22 - 16)
@@ -5122,17 +5158,37 @@ local function MakeWaxCheck(parent, label, get, set, iconPath, swatch, width)
     return b
 end
 
--- A page title with the little rule under it, centred on a page of the panel.
-local function PageHeading(panel, text, x)
+-- The shared utility header occupies y 0..49. Content starts at y 52 or lower.
+local function PageHeading(panel, text, x, subtitle)
+    local captions = L.EDITORIAL
+    if subtitle == nil then
+        if text == L.SEARCH_TAB or text == L.SEARCH_RESULTS then subtitle = captions.SEARCH
+        elseif text == L.BARD_LEFT or text == L.BARD_RIGHT then subtitle = captions.BARD
+        elseif text == L.TAB_PETS or text == L.PETS_ALL then subtitle = captions.PETS
+        elseif text == L.TAB_STYLE or text == L.TAB_OPTIONS or text == L.TAB_NOTICES or text == L.OPT_COVER or text == L.OPT_PAGE or text == L.TOAST_PLACE_HEAD then subtitle = captions.SETTINGS
+        elseif L.GOALS and text == L.GOALS.TAB then subtitle = captions.GOALS
+        else subtitle = captions.READ end
+    end
     local fs = panel:CreateFontString(nil, "OVERLAY", "SkaldHead")
     fs:SetPoint("TOPLEFT", x, 0)
     fs:SetWidth(K.CW)
+    fs:SetHeight(24)
+    fs:SetWordWrap(false)
     fs:SetJustifyH("CENTER")
     ns.ThemeText(fs, K.C_HEAD[1], K.C_HEAD[2], K.C_HEAD[3])
     fs:SetText(text)
+    local titleWidth = fs:GetStringWidth()
+    if type(titleWidth) == "number" and titleWidth > K.CW then fs:SetFontObject("SkaldHead2") end
+    fs.subtitle = panel:CreateFontString(nil, "OVERLAY", "SkaldItalic")
+    fs.subtitle:SetPoint("TOPLEFT", x, -25)
+    fs.subtitle:SetSize(K.CW, 16)
+    fs.subtitle:SetJustifyH("CENTER")
+    fs.subtitle:SetWordWrap(false)
+    ns.ThemeText(fs.subtitle, K.C_MUTED[1], K.C_MUTED[2], K.C_MUTED[3])
+    fs.subtitle:SetText(subtitle or "")
     local rule = panel:CreateTexture(nil, "ARTWORK")
-    rule:SetSize(130, 11)
-    rule:SetPoint("TOP", fs, "BOTTOM", 0, -4)
+    rule:SetSize(130, 8)
+    rule:SetPoint("TOP", panel, "TOPLEFT", x + K.CW / 2, -41)
     rule:SetTexture(K.TEX .. "rule")
     ns.ThemeTint(rule, "ornament")
     rule:SetTexCoord(0, 160 / 256, 0, 14 / 16)
@@ -7426,7 +7482,7 @@ H.PLAYER_LOGIN = function(self, event, ...)
         if okClass and classFile == "HUNTER" then window:AddTab("pets", L.TAB_PETS, Mile.BuildPets) end
     end
     if ns.Pvp then pcall(ns.Pvp.Ensure) end
-    if ns.ChronicleTab and ns.ChronicleTab.NetStart then pcall(ns.ChronicleTab.NetStart) end   -- sharing left on hears the guild again
+    if ns.ChronicleTab and ns.ChronicleTab.Ensure then pcall(ns.ChronicleTab.Ensure) end   -- sharing left on hears the guild again and shows its book
     lastZone, K.lastDoor = GetZoneText(), K.InstanceNow()
     pcall(K.NoteInstance)   -- a reload inside an instance marks it for the Cartographer too
     VisitZone(lastZone)
@@ -9681,6 +9737,7 @@ SlashCmdList["SKALD"] = function(msg)
     if not window then return end
     local raw = strtrim(msg or "")
     msg = raw:lower()
+    if msg:find("^chronicle") then msg = msg:gsub("%s+", " ") end   -- "chronicle  share on" typed with a double space
     if msg == "next" or msg:match("^next%s") then
         Mile.SetNext(raw:sub(5))
     elseif msg == "petinfo" then

@@ -2490,7 +2490,7 @@ run('goals that came with a later list are marked quietly in a diary that alread
 local earned, possible = ns.GoalScore()
 -- flights5 was there before (5 points); the new ones (level 10 and 20, quests50, dungeons, bosses1, kills500) came quietly
 local quiet = g.level10 and g.level10.retro and g.level20 and g.level20.retro and g.quests50 and g.quests50.retro and g.kills500 and g.kills500.retro
-RES = (count("goal") == 0 and quiet and SkaldCharDB.goalsVer == 6 and earned > 5 and possible > 800 and ns.GoalPoints("level60") == 100
+RES = (count("goal") == 0 and quiet and SkaldCharDB.goalsVer == 7 and earned > 5 and possible > 800 and ns.GoalPoints("level60") == 100
   and ns.GoalPoints("flights5") == 5) and "ok" or ("pages=" .. count("goal") .. " quiet=" .. tostring(quiet) .. " ver=" .. tostring(SkaldCharDB.goalsVer) .. " score=" .. earned .. "/" .. possible)`,
 });
 
@@ -2964,6 +2964,10 @@ while guard < 30 do
   local big = s[1] and s[1].big
   if big then
     seenBig = true
+    for _, c in ipairs(s) do
+      local at = assert(rawget(c, "_pt"), "big map lacks a position")
+      assert(-at[5] + c:GetHeight() <= 430.01, "large map group crosses the page foot")
+    end
     local names = {}
     for _, c in ipairs(s) do names[#names + 1] = c.info.id end
     last = { n = #s, names = names, slots = { s[1] and s[1].slot, s[2] and s[2].slot, s[3] and s[3].slot, s[4] and s[4].slot }, pages = { s[1] and s[1].page, s[3] and s[3].page } }
@@ -3038,6 +3042,7 @@ if not tab then RES = "no Cartographer tab" else
     ns.Cartographer.refresh()
     for i = 1, 20 do table.insert(SkaldCharDB.entries, { kind = "zone", m = cell.info.id, t = 1700000000 + i, idx = 1 }) end
     cell._OnClick(cell)
+    assert(not ns.Cartographer.headings[1]:IsShown() and not ns.Cartographer.headings[1].subtitle:IsShown(), "map detail repeats the grid heading over its own title")
     local P = ns.Cartographer.pager
     -- twenty pages written there are three pages of seven: the corner turns on twice, then there is no more
     opened = P.CanPrev() and P.CanNext()
@@ -3046,6 +3051,7 @@ if not tab then RES = "no Cartographer tab" else
     P.Turn(-1); P.Turn(-1); P.Turn(-1)   -- back to page 1, then out to the grid
     ns.Cartographer.refresh()
     backOk = not ns.Cartographer.pager.CanPrev()   -- the grid again, on its first spread
+    assert(ns.Cartographer.headings[1]:IsShown() and ns.Cartographer.headings[1].subtitle:IsShown(), "returning from a map lost the shared heading")
   end
   RES = (cell and opened and backOk and #list >= 50 and walked == 2 and ns.Cartographer.Walked(1429) and (SkaldDB.errors == nil)) and "ok"
     or ("list " .. #list .. " walked " .. walked .. " errors: " .. tostring(SkaldDB.errors and SkaldDB.errors[1]))
@@ -3134,6 +3140,10 @@ run("the zone card uses the game's map tiles for zones without custom art", {
   pre: SAVED('{}', 'version = 99, goalsInit = true, goalsVer = 3, goals = {}, stats = { counts = {}, deathZones = {}, tiers = {}, played = 1, first = 1 }'),
   body: ZONE_STUBS + '\n' + ZONE_ART + '\n' + ZONE_DB + `
 local card = ns.ZoneCard.Build(UIParent, 342)
+card:Set(99999)
+assert(card.mapBox:GetHeight() <= 196, "map tiles took the space needed by the three facts")
+card:Set(1438)
+assert(card.mapBox._pt[2] == 0 and card.mapBox:GetHeight() == 171, "switching to a drawing kept the tile-map inset or scale")
 card:Set(99999)
 RES = (#card.tiles == 12 and ns.ZoneCard.Regions(99999) == 3 and #card.found == 3) and "ok" or ("tiles " .. #card.tiles .. " found " .. #card.found)`,
 });
@@ -4706,7 +4716,12 @@ local function questText()
 end
 ns.SetDarkMode(true)
 local s = questText()
-assert(s:find("|cff83c56e",1,true) and s:find("|cffe1d5bb",1,true), "rarity and reading ink not separated")
+local accent = false
+for _, fs in ipairs(FONTS) do
+  local caption = fs:GetText()
+  if type(caption) == "string" and caption:find("|cff83c56e",1,true) then accent = true end
+end
+assert(accent and not s:find("|cff83c56e",1,true) and s:find("|cffe1d5bb",1,true), "rarity caption and reading ink not separated")
 ns.SetDarkMode(false)
 s = questText()
 assert(not s:find("|cffe1d5bb",1,true), "dark inline ink survived cached layout")
@@ -5131,8 +5146,11 @@ function drain() for i = 1, 60 do CLOCK = CLOCK + 1; runTimers() end end
 function replay(from, channel, list) for _, m in ipairs(list) do fire("CHAT_MSG_ADDON", m[1], m[2], channel, from) end end
 function chunks(first) local out = {}; for i = first, #SENT do if SENT[i][3] == "GUILD" then out[#out + 1] = SENT[i] end end; return out end
 function kept() local n = 0; for _ in pairs((SkaldDB.chronicle or {}).Pena and SkaldDB.chronicle.Pena.contribs or {}) do n = n + 1 end; return n end`,
-  body: `SlashCmdList.SKALD("chronicle send")
-local refused = #SENT == 0 and SkaldDB.chronicleLog == nil
+  body: `-- sharing is on by default: nothing is sent at the login, and off (kept as false) refuses a send
+local quiet = #SENT == 0 and ns.CommsLive ~= nil
+SlashCmdList.SKALD("chronicle share off")
+SlashCmdList.SKALD("chronicle send")
+local refused = quiet and #SENT == 0 and SkaldDB.chronicleNet == false
 SlashCmdList.SKALD("chronicle share on")
 SlashCmdList.SKALD("chronicle send")
 drain()
@@ -5156,7 +5174,7 @@ local log = table.concat((function() local t = {}; for _, e in ipairs(SkaldDB.ch
 local logged = log:find("queued chron", 1, true) and log:find("sent chron", 1, true) and log:find(": added", 1, true) and log:find(": replaced", 1, true) and log:find("not kept", 1, true)
 local status = ns.ChronicleTab.NetStatus()
 SlashCmdList.SKALD("chronicle share off")
-local off = ns.CommsLive == nil and SkaldDB.chronicleNet == nil
+local off = ns.CommsLive == nil and SkaldDB.chronicleNet == false
 RES = (refused and #first > 0 and own and heard and once and replaced and party and logged and #status >= 2 and off and SkaldDB.errors == nil) and "ok"
   or ("refused=" .. tostring(refused) .. " first=" .. #first .. " own=" .. tostring(own) .. " heard=" .. tostring(heard) .. " once=" .. tostring(once) .. " replaced=" .. tostring(replaced) .. " party=" .. tostring(party) .. " logged=" .. tostring(logged) .. " off=" .. tostring(off) .. " kept=" .. kept() .. " err=" .. tostring(SkaldDB.errors and SkaldDB.errors[1]) .. "\\n" .. log)`,
 });
@@ -5191,6 +5209,142 @@ local seen = log:find("echo chron", 1, true) and log:find(": stale", 1, true) an
 SlashCmdList.SKALD("chronicle echo clear")
 RES = (kept and replaced and ignored and seen and SkaldDB.chronicleEcho == nil and SkaldDB.errors == nil) and "ok"
   or ("kept=" .. tostring(kept) .. " replaced=" .. tostring(replaced) .. " ignored=" .. tostring(ignored) .. " seen=" .. tostring(seen) .. " err=" .. tostring(SkaldDB.errors and SkaldDB.errors[1]) .. "\\n" .. log)`,
+});
+
+// G4 (2026-12-04): the Chronicle tab shows the guild's real book once sharing is on.
+const LIVE_BOOK = FOREVER + `
+CLOCK = 100; function GetTime() return CLOCK end
+function IsInGuild() return true end
+function GetGuildInfo(u) if u == "player" then return "Pena" end end
+SENT = {}
+C_ChatInfo.SendAddonMessage = function(prefix, text, channel) SENT[#SENT + 1] = { prefix, text, channel }; return 0 end
+function drain() for i = 1, 60 do CLOCK = CLOCK + 1; runTimers() end end
+function txt(fs) return fs and (rawget(fs, "_text") or (fs.GetText and fs:GetText())) or nil end
+function click(b) local f = rawget(b, "_OnClick") or (b.GetScript and b:GetScript("OnClick")); f(b) end
+function shown(r) local s = rawget(r, "_shown"); if s == nil and r.IsShown then return r:IsShown() end; return s end`;
+run('Chronicle: a notice once for a new expedition out of the instance (none inside, none once decided), a click opens the tab; sharing counts for the feats once per expedition', {
+  pre: LIVE_BOOK + `
+NOTICES = {}
+INSIDE = true
+function IsInInstance() return INSIDE end`,
+  body: `local C = ns.ChronicleTab
+ns.ShowNotice = function(title, body, lines, secs, e) NOTICES[#NOTICES + 1] = { title = title, body = body, e = e } end
+local t0 = NOW - 3600
+table.insert(SkaldCharDB.entries, { kind = "dungeon", arg = "The Deadmines", iid = 36, t = t0 - 60 })
+table.insert(SkaldCharDB.entries, { kind = "boss", arg = "Rhahk'Zor", enc = 1, iid = 36, t = t0, tries = 1 })
+C.CheckNew()
+local quietInside = #NOTICES == 0
+INSIDE = false
+C.CheckNew(); C.CheckNew()
+local once = #NOTICES == 1 and NOTICES[1].e.section == "chronicle" and (NOTICES[1].body or "") ~= "" and NOTICES[1].title == ns.LOCALES.enUS.CHRONICLE.NEW_TITLE
+-- shared with a memory: counted once, whatever the revisions; the first feat of the Chronicle is reached
+C.NetSend("new", "We came back.")
+drain()
+C.NetSend("new", "We came back again.")
+drain()
+local f = C.GoalFacts()
+local counted = f.chronShared == 1 and f.chronNotes == 1 and f.chronChapters == 1 and f.chronVoices == 1
+ns.CheckGoals()
+local feat = SkaldCharDB.goals and SkaldCharDB.goals.chron1 ~= nil and SkaldCharDB.goals.chron5 == nil
+-- a second dungeon, kept for yourself: no notice after the choice
+table.insert(SkaldCharDB.entries, { kind = "boss", arg = "Gnome", enc = 3, iid = 90, t = NOW - 60, tries = 1 })
+C.CheckNew()
+local second = #NOTICES == 2 and C.selected ~= nil   -- the newer dungeon has its own notice, and the tab opens on it
+C.LiveAction("private", "")
+C.CheckNew()
+local decided = second and #NOTICES == 2 and C.OwnState(C.selected) == "private"
+RES = (quietInside and once and counted and feat and decided and SkaldDB.errors == nil) and "ok"
+  or ("inside=" .. tostring(quietInside) .. " once=" .. tostring(once) .. " counted=" .. tostring(counted) .. " (" .. f.chronShared .. "/" .. f.chronNotes .. "/" .. f.chronChapters .. "/" .. f.chronVoices .. ") feat=" .. tostring(feat) .. " decided=" .. tostring(decided) .. " n=" .. #NOTICES .. " err=" .. tostring(SkaldDB.errors and SkaldDB.errors[1]))`,
+});
+run('Chronicle G4: share on shows the live book; a blank book, then your dungeon shared with a note, a guildmate joining the same chapter and a second chapter turned by the corners', {
+  pre: LIVE_BOOK,
+  body: `local C = ns.ChronicleTab
+SlashCmdList.SKALD("chronicle share on")
+local P = C.panel
+local tab = P ~= nil and btn("Chronicle") ~= nil
+local blank = tab and C.LiveView().empty == true and C.LiveView().own == nil
+local t0 = NOW - 3600
+table.insert(SkaldCharDB.entries, { kind = "dungeon", arg = "The Deadmines", iid = 36, t = t0 - 60 })
+table.insert(SkaldCharDB.entries, { kind = "boss", arg = "Rhahk'Zor", enc = 1, iid = 36, t = t0, tries = 1 })
+table.insert(SkaldCharDB.entries, { kind = "boss", arg = "Sneed", enc = 2, iid = 36, t = t0 + 600, tries = 2 })
+C.Refresh()
+local preview = C.LiveView().own ~= nil and shown(P.actions.share)
+P.noteBox:SetText("We came back for Sneed.")
+click(P.actions.share)
+drain()
+local v = C.LiveView()
+local sent = #SENT > 0 and v.count == 1 and v.ownState == "sent"
+local mine; for _, c in pairs(SkaldDB.chronicle.Pena.contribs) do mine = c end
+local noted = mine and mine.note == "We came back for Sneed." and mine.bosses[2].n == "Sneed"
+-- a guildmate of the same run: Sneed in common, a boss of their own the reader never met (only its carried name)
+local friend = ns.Chronicle.Build({ { kind = "boss", arg = "Sneed", enc = 2, iid = 36, t = t0 + 620 }, { kind = "boss", arg = "Edwin VanCleef", enc = 3, iid = 36, t = t0 + 1500 } }, { note = "VanCleef fell at last." })
+C.OnMessage("chron", friend, "Friend Other", "GUILD", "77")
+v = C.LiveView()
+local joined = v.count == 1 and #v.bosses == 3 and v.bosses[3] == "Edwin VanCleef" and #v.memories == 2
+local names = {}; for _, m in ipairs(v.memories) do names[#names + 1] = m.by .. "=" .. m.state end; table.sort(names)
+local who = table.concat(names, ",") == "Friend Other=received,Tester=sent"   -- Forever names have a surname: kept whole
+-- another expedition: a second chapter, the newest first, turned with the corners
+local other = ns.Chronicle.Build({ { kind = "boss", arg = "Mutanus", enc = 9, iid = 43, t = NOW - 60 } })
+C.OnMessage("chron", other, "Friend Other", "GUILD", "78")
+-- a test contribution (fixture bosses only) proves the channel and stays out of the book
+local probe = ns.Chronicle.Build({ { kind = "boss", iid = 36, enc = 900001, t = NOW } }, { note = "A test." })
+C.OnMessage("chron", probe, "Someone Else", "GUILD", "79")
+-- the contents (page 0): your expedition shared, the two chapters of the book; a click on a chapter opens it
+C.page = 0; C.Refresh()
+local contents = C.LiveView()
+local S = C.summary
+local listed = contents.summary == true and #contents.chapterRows == 2 and #contents.expeditions == 1
+  and contents.expeditions[1].state == "sent" and shown(S) and not shown(P) and shown(S.chapters[2]) and not shown(S.chapters[3])
+  and txt(S.mine[1].meta):find("Shared", 1, true) ~= nil
+click(S.chapters[1])
+local opened = C.page == 1 and shown(P) and not shown(S)
+local first = C.LiveView()
+local pager = { Turn = function(d) C.page = (C.page or 1) + d; C.Refresh() end }
+pager.Turn(1)
+local second = C.LiveView()
+local paged = listed and opened and first.count == 2 and first.bosses[1] == "Mutanus" and second.index == 2 and second.bosses[1] == "Rhahk'Zor"
+local label = txt(P.status) == "Sent"
+RES = (tab and blank and preview and sent and noted and joined and who and paged and SkaldDB.errors == nil) and "ok"
+  or ("tab=" .. tostring(tab) .. " blank=" .. tostring(blank) .. " preview=" .. tostring(preview) .. " sent=" .. tostring(sent) .. " state=" .. tostring(v.ownState) .. " noted=" .. tostring(noted) .. " joined=" .. tostring(joined) .. " who=" .. table.concat(names, ",") .. " paged=" .. tostring(paged) .. " label=" .. tostring(txt(P.status)) .. " err=" .. tostring(SkaldDB.errors and SkaldDB.errors[1]))`,
+});
+
+// Seen in Forever on 2026-12-04: the guild is told a few seconds after the login, so the tab never came.
+run('Chronicle G4: with sharing on, a guild told after the login still brings the tab', {
+  pre: LIVE_BOOK + `
+SkaldDB.chronicleNet = true
+GUILDNOW = false
+function IsInGuild() return GUILDNOW end
+function GetGuildInfo(u) if u == "player" and GUILDNOW then return "Pena" end end`,
+  body: `local C = ns.ChronicleTab
+local before = not C.tabShown
+GUILDNOW = true
+fire("PLAYER_GUILD_UPDATE", "player")
+local after = C.tabShown == true and btn("Chronicle") ~= nil and C.panel ~= nil
+RES = (before and after and SkaldDB.errors == nil) and "ok" or ("before=" .. tostring(before) .. " after=" .. tostring(after))`,
+});
+
+run('Chronicle G4: keep for me sends nothing; dismiss sends nothing; the demo opens over the live book and leaving it brings the live book back', {
+  pre: LIVE_BOOK,
+  body: `local C = ns.ChronicleTab
+SlashCmdList.SKALD("chronicle share on")
+local P = C.panel
+table.insert(SkaldCharDB.entries, { kind = "boss", arg = "Lady Anacondra", enc = 5, iid = 43, t = NOW - 900, tries = 1 })
+C.Refresh()
+click(P.actions.private)
+drain()
+local v = C.LiveView()
+local private = #SENT == 0 and v.count == 1 and v.ownState == "private"
+click(P.actions.dismiss)
+drain()
+local dismissed = #SENT == 0 and C.LiveView().ownState == "dismissed"
+SlashCmdList.SKALD("chronicle demo")
+local demo = txt(P.feedback) ~= nil and C.demo == true and #SENT == 0
+SlashCmdList.SKALD("chronicle off")
+local back = C.demo == nil and C.Wanted() == true and C.LiveView().count == 1
+SlashCmdList.SKALD("chronicle share off")
+local gone = C.Wanted() == false
+RES = (private and dismissed and demo and back and gone and SkaldDB.errors == nil) and "ok"
+  or ("private=" .. tostring(private) .. " dismissed=" .. tostring(dismissed) .. " demo=" .. tostring(demo) .. " back=" .. tostring(back) .. " gone=" .. tostring(gone) .. " sent=" .. #SENT .. " err=" .. tostring(SkaldDB.errors and SkaldDB.errors[1]))`,
 });
 
 run('/skald pvp demo draws the tab with example numbers, writes nothing in the diary, and leaving it puts the tab as it was', {
@@ -6065,6 +6219,7 @@ RES = "ok"`,
 
 run('Comms is inert: loading it sends nothing, the book does not listen through it until something is set, and once set the one entry point (CHAT_MSG_ADDON) feeds it while the passive log still records', {
   pre: `SENT_COUNT = 0
+SkaldDB.chronicleNet = false   -- sharing is on by default; this test is about Comms alone
 function SendAddonMessage() SENT_COUNT = SENT_COUNT + 1 end
 C_ChatInfo = { SendAddonMessage = SendAddonMessage, RegisterAddonMessagePrefix = function() return true end, IsAddonMessagePrefixRegistered = function() return true end }`,
   body: `${BUS}
@@ -6222,7 +6377,18 @@ end
 local mapPoint = assert(map and rawget(map, "_pt"), "missing chapter map")
 assert(mapPoint[1] == "TOP" and mapPoint[3] == "TOPLEFT", "unsupported map placement")
 local mapBottom = -mapPoint[5] + map:GetHeight()
-assert(math.abs((crest.top + crest.bottom) / 2 - mapBottom) <= 1, "crest hangs below the map border")
+-- the crest sits below the drawing (seen 2026-12-05: it covered the foot of Dalaran), on the frame's lower rule
+assert(crest.top >= mapBottom, "crest covers the foot of the map")
+local frame
+for _, texture in ipairs(TEXTURES) do
+  local file = rawget(texture, "_tex")
+  local point = rawget(texture, "_pt")
+  if type(file) == "string" and file:match("map_thumb_frame$") and point and point[2] == map then frame = texture; break end
+end
+local framePoint = assert(frame and rawget(frame, "_pt"), "missing map frame on the chapter map")
+assert(framePoint[1] == "TOP" and framePoint[3] == "TOP", "unsupported frame placement")
+local frameRule = -mapPoint[5] - framePoint[5] + G.MAP_FRAME_EDGE * frame:GetHeight()
+assert(math.abs((crest.top + crest.bottom) / 2 - frameRule) <= 1, "crest is off the frame's lower rule")
 assert(math.abs((crest.left + crest.right) / 2 - mapPoint[4]) <= 1, "crest is off the map centre line")
 local title = bounds(text(UI.CHAPTER_HEADING))
 assert(crest.bottom + 6 <= title.top or crest.right + 6 <= title.left or title.right + 6 <= crest.left,
@@ -6245,9 +6411,9 @@ local G, p = ns.ChronicleTab, ns.ChronicleTab.panel
 assert(p.crest.texture:IsShown() and p.crest.texture._tex:match("guild_crest$"), "declared crest not shown")
 local own, received
 for _, memory in ipairs(p.memories) do
-  assert(memory.seal.texture:IsShown() and memory.seal.texture._tex:match("guild_quill$"), "declared author seal not shown")
-  assert(memory.icon.texture:IsShown() and memory.icon.texture._tex:match("guild_state$"), "declared state strip not shown")
-  if memory.author:GetText() == G.AUTHORS[1] then own = memory else received = memory end
+  assert(not memory.seal.frame:IsShown() and not memory.icon.frame:IsShown(), "a citation kept a repeated seal or state icon")
+  assert(memory.line:IsShown(), "citation ink rule missing")
+  if memory.author:GetText() == "— " .. G.AUTHORS[1] then own = memory else received = memory end
 end
 assert(own and received, "author states not distinguishable")
 local coords, divider = {}, false
@@ -6274,7 +6440,7 @@ p.actions.private._OnClick(p.actions.private)
 cell(own.icon.texture,0,.25)
 p.actions.dismiss._OnClick(p.actions.dismiss)
 assert(not own.icon.frame:IsShown(), "dismissed preview kept a state icon visible")
-assert(received.icon.frame:IsShown(), "dismissing own preview hid the received contribution")
+assert(not received.icon.frame:IsShown() and received.note:GetText() ~= "", "received citation was replaced by a state icon or lost")
 C_AddOns=nil
 assert(G.ArtAvailable("crest") and not G.ArtAvailable("missing"), "legacy metadata fallback ignored the art manifest")
 G.Refresh()
@@ -6766,6 +6932,121 @@ SkaldDB.tone="humor"; assert(SkaldAPI.Render(e)==original)
 local legacy={kind="weather",wk="snow",arg="Dun Morogh",idx=1,fl="tone_humor_weather"}
 SkaldDB.tone="humble"; assert(SkaldAPI.PoolFor(legacy)==P.tone_humble_weather)
 assert(e.voice=="humor" and e.fl=="tone_humor_weather" and e.idx==1,"render mutated saved page")
+RES="ok"`,
+});
+
+for (const locale of ['enUS', 'ptBR', 'frFR', 'esES', 'esMX', 'deDE']) run('editorial headings and Chronicle privacy follow the client language and the paper theme: ' + locale, {
+  pre: `__locale="${locale}"`,
+  body: `local L = ns.LOCALES[GetLocale()]
+local heading = SkaldAPI.PageHeading(CreateFrame("Frame"), L.SEARCH_TAB, 0)
+assert(heading:GetText() == L.SEARCH_TAB and heading.subtitle:GetText() == L.EDITORIAL.SEARCH, "heading caption is not localized")
+local r = heading.subtitle:GetTextColor()
+ns.SetDarkMode(true)
+local dark = heading.subtitle:GetTextColor()
+assert(dark ~= r and heading.subtitle:GetText() == L.EDITORIAL.SEARCH, "theme lost the caption or its contrast")
+ns.SetDarkMode(false)
+SlashCmdList.SKALD("chronicle demo")
+local p = ns.ChronicleTab.panel
+assert(p.privacy:GetText() == L.CHRONICLE.PRIVACY and p.privacy:IsShown(), "persistent privacy promise missing")
+assert(p.factsHead:GetText() == L.CHRONICLE.FACTS and p.factsScroll:IsShown(), "outgoing facts are not available for review")
+for _, key in ipairs({"share", "private", "dismiss"}) do
+  p.actions[key]._OnClick(p.actions[key])
+  assert(p.privacy:IsShown() and p.privacy:GetText() == L.CHRONICLE.PRIVACY, "action replaced the privacy promise")
+end
+assert(not p.memories[1].seal.frame:IsShown() and not p.memories[1].icon.frame:IsShown(), "citation still has repeated status ornaments")
+RES="ok"`,
+});
+
+run('editorial journal rows keep the caption above the complete paragraph, rarity out of the reading ink and stored pages unchanged', {
+  pre: SAVED(`{{ t=1792000000,kind="quest",arg="Editorial quest",tier=3,idx=1,zone="Darkshore",m=1439,fav=true,favNote="A margin to keep" }}`),
+  body: `local e = SkaldCharDB.entries[1]
+local before = ns.Backup.Serialize(SkaldCharDB.entries)
+for _, dark in ipairs({false,true}) do
+  ns.SetDarkMode(dark)
+  assert(SkaldAPI.OpenEntry(e))
+  local paragraph, caption
+  for _, fs in ipairs(FONTS) do
+    local s = fs:GetText()
+    if fs:IsShown() and type(s)=="string" then
+      if s:find("Editorial quest",1,true) then paragraph=fs end
+      if s:find(ns.LOCALES.enUS.TIERS[3],1,true) and s:find(ns.LOCALES.enUS.TOAST_KIND.quest,1,true) then caption=fs end
+    end
+  end
+  assert(paragraph and caption, "journal paragraph or caption missing")
+  local p,c = paragraph._pt,caption._pt
+  assert(p[2]==c[2] and p[3]<c[3], "caption is not above the aligned reading column")
+  assert(not paragraph:GetText():find(ns.LOCALES.enUS.TIERS[3],1,true), "rarity repeated in the paragraph")
+end
+assert(ns.Backup.Serialize(SkaldCharDB.entries)==before, "layout changed the stored diary")
+RES="ok"`,
+});
+
+run('editorial Chronicle review retains all outgoing bosses and the complete sender name before sharing', {
+  pre: LIVE_BOOK,
+  body: `function UnitName() return "Tester Other" end
+SlashCmdList.SKALD("chronicle share on")
+local C = ns.ChronicleTab
+for i=1,7 do
+  table.insert(SkaldCharDB.entries,{kind="boss",arg="Encounter "..i,enc=100+i,iid=36,t=NOW-600+i,tries=1})
+end
+C.Refresh()
+local v,p = C.LiveView(),C.panel
+for i=1,7 do
+  assert(v.ownFacts:find("Encounter "..i,1,true) and p.facts:GetText():find("Encounter "..i,1,true), "outgoing boss hidden behind a summary")
+end
+assert(v.ownNames=="Tester Other" and p.names:GetText()=="Tester Other", "review shortened the sender's actual name")
+assert(#SENT==0, "reviewing the contribution sent a message")
+assert(p.privacy:IsShown() and p.actions.share:IsShown() and p.actions.private:IsShown() and p.actions.dismiss:IsShown(), "review lost the privacy promise or a decision")
+RES="ok"`,
+});
+
+for (const locale of ['enUS','ptBR','frFR','esES','esMX','deDE']) run('Chronicle author memories: an unwritten contribution invites writing, actual notes keep their signatures and empty authors do not consume quote slots: '+locale, {
+  pre: LIVE_BOOK + `\n__locale="${locale}"`,
+  body: `local C,L=ns.ChronicleTab,ns.LOCALES[GetLocale()]
+SlashCmdList.SKALD("chronicle share on")
+local p=C.panel
+assert(p.emptyMemory.title:IsShown() and not p.emptyMemory.write:IsShown(), "blank book offers writing without a contribution")
+table.insert(SkaldCharDB.entries,{kind="boss",arg="A real encounter",enc=11,iid=36,t=NOW-120,tries=1})
+C.Refresh()
+assert(p.emptyMemory.write:IsShown(), "own expedition has no writing invitation")
+local focused=false
+p.noteBox.SetFocus=function() focused=true end
+p.emptyMemory.write._OnClick(p.emptyMemory.write)
+assert(focused and #SENT==0, "writing invitation sent something instead of focusing the editor")
+p.actions.private._OnClick(p.actions.private)
+local v=C.LiveView()
+assert(#v.memories==0 and #v.memoryAuthors==1 and v.memoryAuthors[1]=="Tester", "an unwritten contribution became a signed quote")
+assert(p.emptyMemory.title:GetText()==L.EDITORIAL.MEMORY_EMPTY_TITLE, "empty title is not localized")
+assert(p.emptyMemory.text:GetText()==string.format(L.EDITORIAL.MEMORY_EMPTY_AUTHOR,"Tester"), "empty author invitation is not localized")
+for _,m in ipairs(p.memories) do assert(not m.line:IsShown() and not m.note:IsShown() and not m.author:IsShown(), "empty memory kept quotation marks or a signature") end
+local store=C.Book(false)
+local before=ns.Backup.Serialize(store)
+for _,dark in ipairs({true,false}) do
+  ns.SetDarkMode(dark)
+  assert(p.emptyMemory.title:IsShown() and p.emptyMemory.write:IsShown(), "theme lost the invitation")
+  assert(p.privacy:IsShown() and p.privacy:GetText()==L.CHRONICLE.PRIVACY, "theme lost the privacy promise")
+end
+assert(ns.Backup.Serialize(store)==before, "presentation rewrote the contribution")
+for _,name in ipairs({"A Blank","B Blank","C Writer","D Writer"}) do
+  local note=name:find("Writer",1,true) and ("Memory of "..name) or nil
+  local c=assert(ns.Chronicle.Build({{kind="boss",enc=11,iid=36,t=NOW-120}}, {note=note}))
+  assert(ns.Chronicle.Add(store,name,c)=="added")
+end
+C.Refresh();v=C.LiveView()
+assert(#v.memories==2 and v.memories[1].by=="C Writer" and v.memories[2].by=="D Writer", "empty authors hid the actual memories")
+assert(not p.emptyMemory.title:IsShown() and not p.emptyMemory.text:IsShown() and not p.emptyMemory.write:IsShown(), "invitation overlaps written memories")
+p.memories[1].note.GetStringHeight=function() return 14 end
+p.memories[2].note.GetStringHeight=function() return 28 end
+C.Refresh()
+for i,m in ipairs(p.memories) do
+  assert(m.note:IsShown() and m.author:IsShown() and m.line:IsShown(), "written quote hidden")
+  assert(m.author:GetText()=="— "..v.memories[i].by, "quote lost its author")
+  assert(m.author._pt[3]==m.note._pt[3]-m.note:GetHeight()-2, "signature is separated from its actual text")
+end
+assert(#SENT==0 and p.factsScroll:IsShown() and p.names:IsShown() and p.actions.dismiss:IsShown(), "viewing memories changed sharing or hid the review")
+SlashCmdList.SKALD("chronicle demo")
+assert(not p.emptyMemory.title:IsShown() and p.memories[1].note:IsShown(), "switching to demo kept the empty invitation")
+assert(not SkaldDB.errors or #SkaldDB.errors==0, "author memories logged an error")
 RES="ok"`,
 });
 

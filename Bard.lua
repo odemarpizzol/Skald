@@ -218,11 +218,7 @@ local function BuildTab(panel)
 
     -- The book's own headings and fine rules frame the two pages.
     local function Heading(text, x)
-        local title = SkaldAPI.PageHeading(panel, text, x)
-        title:ClearAllPoints()
-        title:SetPoint("TOPLEFT", x, 4)
-        title:SetHeight(32)
-        title:SetWordWrap(false)
+        SkaldAPI.PageHeading(panel, text, x, L.EDITORIAL.BARD)
     end
     Heading(L.BARD_LEFT, LEFT_X)
     Heading(L.BARD_RIGHT, RIGHT_X)

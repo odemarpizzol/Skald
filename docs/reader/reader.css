@@ -238,3 +238,64 @@ p.saga.saga-lead::first-letter { float: left; font: 500 2.15em/1.05 'Cinzel', se
 :root[data-dark-mode='true'] .chip { background: #29261f; color: var(--muted); }
 :root[data-dark-mode='true'] .chip.ok { color: #b5d6a5; background: #273125; }
 :root[data-dark-mode='true'] .chip.bad { color: #edb0a5; background: #39231f; }
+
+/* Shared editorial rhythm: original art, a quiet caption, then the story. */
+.card { width: min(760px, 100%); padding: 28px 34px; border: 1px solid #9a7a48;
+  box-shadow: 0 18px 48px #0005, inset 0 0 35px #784f1810; }
+.intake-top { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
+.wordmark { font-family: 'Cinzel', serif; font-size: .9rem; letter-spacing: .15em; color: var(--muted); }
+#lang { position: static; max-width: 55%; padding: 6px 8px; font-size: 1rem; }
+.intake-hero { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 24px; align-items: center; margin-bottom: 26px; }
+.intake-hero h1 { margin: 0 0 10px; font-size: clamp(1.65rem, 4vw, 2.1rem); line-height: 1.2; letter-spacing: .035em; }
+.intake-hero .lead { margin: 0; line-height: 1.45; }
+.intake-hero .quill { position: static; width: 96px; height: 96px; }
+#t-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px;
+  padding: 0; margin: 0 0 26px; list-style: none; counter-reset: intake-step; }
+#t-steps li { border-top: 1px solid #9a7a4845; padding-top: 10px; line-height: 1.4; counter-increment: intake-step; }
+#t-steps li::before { content: counter(intake-step, upper-roman); display: block; margin-bottom: 6px; color: var(--muted); font-family: 'Cinzel', serif; }
+#t-label { font-size: .8rem; letter-spacing: .06em; }
+#paste { margin-top: 8px; min-height: 145px; padding: 12px; line-height: 1.5; }
+#parts:empty { min-height: 0; margin: 0; }
+.row { margin-top: 18px; }
+.privacy { margin-top: 18px; padding-top: 14px; line-height: 1.4; }
+.page h2 { font-size: 1.3rem; font-weight: 500; letter-spacing: .035em; }
+.page h2.small { font-size: 1.1rem; }
+.sub { font-style: italic; line-height: 1.4; margin: 5px 0 8px; }
+.rule { margin: 8px auto 16px; }
+.entry { grid-template-columns: 26px minmax(0, 1fr) 18px; grid-template-rows: auto auto;
+  column-gap: 8px; row-gap: 4px; padding: calc(var(--entry-gap) + 4px) 0;
+  border-bottom: 1px solid #8a6a3a33; line-height: 1.4; }
+.entry > img { grid-column: 1; grid-row: 1 / 3; }
+.entry-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+  grid-column: 2; grid-row: 1; min-width: 0; }
+.entry-meta .tag { font-size: .72rem; line-height: 1.35; letter-spacing: .025em; color: var(--muted); }
+.entry-meta .time { font-family: 'EB Garamond', Georgia, serif; font-size: .78rem; padding: 0; flex-shrink: 0; }
+.entry > .body { grid-column: 2; grid-row: 2; }
+.entry > .star { grid-column: 3; grid-row: 1; }
+.entry:not(.day) .body { color: var(--ink); }
+.entry.t2 .tag { color: #1f6b1f; } .entry.t3 .tag { color: #1b4f9a; }
+.entry.t4 .tag { color: #6a2a9a; } .entry.t5 .tag { color: #9a4c00; }
+.entry.death .time { color: #8a1c1c; }
+.entry.day { grid-template-columns: 26px minmax(0, 1fr); grid-template-rows: auto; border-bottom: 0; }
+.entry.day > .body { grid-column: 2; grid-row: 1; }
+.entry.day > img { grid-row: 1; }
+.saga-divider { width: 130px; height: 11px; margin: 8px auto 16px; background-image: url('img/b_rule.png'); background-size: 100% 100%; }
+.index a { padding: 7px 0; border-bottom: 1px solid #8a6a3a33; }
+.index a .dots { border: 0; }
+:root[data-dark-mode='true'] .entry { border-bottom-color: #c8aa6830; }
+:root[data-dark-mode='true'] .index a { border-bottom-color: #c8aa6830; }
+:root[data-dark-mode='true'] .entry.t2 .tag { color: #83c56e; }
+:root[data-dark-mode='true'] .entry.t3 .tag { color: #7dafe8; }
+:root[data-dark-mode='true'] .entry.t4 .tag { color: #c29ae7; }
+:root[data-dark-mode='true'] .entry.t5 .tag { color: #e8ad61; }
+:root[data-dark-mode='true'] .entry.death .time { color: #e5a19b; }
+@media (max-width: 600px) {
+  #intake { padding: 16px 12px; }
+  .card { padding: 22px 20px; }
+  .intake-top { margin-bottom: 20px; }
+  .intake-hero { grid-template-columns: minmax(0, 1fr); gap: 0; margin-bottom: 22px; }
+  .intake-hero .quill { display: none; }
+  #t-steps { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  #t-steps li::before { display: inline-block; margin: 0 10px 0 0; }
+  #paste { font-size: 1rem; }
+}

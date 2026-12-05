@@ -82,6 +82,14 @@
     truncated: 'Das Tagebuch enthält mehr Seiten als die eingefügten Teile.',
     tip: { level: 'Stufe %1', giver: 'Vergeben von %1', falls: 'Nach %1 Stürzen', stack: '%1 hergestellt', open: 'Klicken, um auf Wowhead nachzuschlagen' }
   };
+  // The same quiet type labels as the native journal; rarity remains on the caption.
+  var KIND_LABELS = {
+    enUS: { quest:'A quest', level:'New level', death:'A fall', zone:'A new land', boss:'Enemy defeated', dungeon:'Into the depths', note:'A note', loot:'A good find', party:'Company', reunion:'Old company', guild:'The guild', guildleave:'The guild', achievement:'An achievement', goal:'A goal', milestone:'A milestone', mark:'A milestone', mount:'New mount', tame:'New companion', skill:'Crafts', profession:'Crafts', home:'Home', hearth:'Home', rep:'Reputation', flight:'Flight path', weather:'The weather', bg:'Battleground', revenge:'Revenge', revive:'Back on the road' },
+    ptBR: { quest:'Uma missão', level:'Novo nível', death:'Uma queda', zone:'Uma nova terra', boss:'Inimigo derrotado', dungeon:'Rumo às profundezas', note:'Uma anotação', loot:'Um bom achado', party:'Companhia', reunion:'Velha companhia', guild:'A guilda', guildleave:'A guilda', achievement:'Uma conquista', goal:'Uma meta', milestone:'Um marco', mark:'Um marco', mount:'Nova montaria', tame:'Novo companheiro', skill:'Ofícios', profession:'Ofícios', home:'Lar', hearth:'Lar', rep:'Reputação', flight:'Ponto de voo', weather:'O clima', bg:'Campo de batalha', revenge:'Vingança', revive:'De volta à estrada' },
+    frFR: { quest:'Une quête', level:'Nouveau niveau', death:'Une chute', zone:'Une nouvelle terre', boss:'Ennemi vaincu', dungeon:'Vers les profondeurs', note:'Une note', loot:'Une belle trouvaille', party:'Compagnie', reunion:'Vieille compagnie', guild:'La guilde', guildleave:'La guilde', achievement:'Un haut fait', goal:'Un objectif', milestone:'Un jalon', mark:'Un jalon', mount:'Nouvelle monture', tame:'Nouveau compagnon', skill:'Métiers', profession:'Métiers', home:'Foyer', hearth:'Foyer', rep:'Réputation', flight:'Point de vol', weather:'Le temps', bg:'Champ de bataille', revenge:'Vengeance', revive:'De retour sur la route' },
+    esES: { quest:'Una misión', level:'Nuevo nivel', death:'Una caída', zone:'Una nueva tierra', boss:'Enemigo derrotado', dungeon:'Hacia las profundidades', note:'Una nota', loot:'Un buen hallazgo', party:'Compañía', reunion:'Vieja compañía', guild:'La hermandad', guildleave:'La hermandad', achievement:'Un logro', goal:'Una meta', milestone:'Un hito', mark:'Un hito', mount:'Nueva montura', tame:'Nuevo compañero', skill:'Oficios', profession:'Oficios', home:'Hogar', hearth:'Hogar', rep:'Reputación', flight:'Punto de vuelo', weather:'El tiempo', bg:'Campo de batalla', revenge:'Venganza', revive:'De vuelta al camino' },
+    deDE: { quest:'Eine Quest', level:'Neue Stufe', death:'Ein Sturz', zone:'Ein neues Land', boss:'Feind besiegt', dungeon:'In die Tiefe', note:'Eine Notiz', loot:'Ein guter Fund', party:'Gesellschaft', reunion:'Alte Gefährten', guild:'Die Gilde', guildleave:'Die Gilde', achievement:'Ein Erfolg', goal:'Ein Ziel', milestone:'Ein Meilenstein', mark:'Ein Meilenstein', mount:'Neues Reittier', tame:'Neuer Gefährte', skill:'Handwerk', profession:'Handwerk', home:'Heimat', hearth:'Heimat', rep:'Ruf', flight:'Flugpunkt', weather:'Das Wetter', bg:'Schlachtfeld', revenge:'Rache', revive:'Wieder unterwegs' }
+  };
   function languageKey(locale) { return locale === 'esMX' ? 'esES' : locale; }
   var lang = 'ptBR';
   function L() { return T[lang] || T.ptBR; }
@@ -231,10 +239,6 @@
 
   function pageShell(model, rightSide, label) {
     var page = el('div', 'page ' + (rightSide ? 'right' : 'left'));
-    var run = el('div', 'run');
-    run.appendChild(el('span', '', model.name));
-    run.appendChild(el('span', '', label));
-    page.appendChild(run);
     return page;
   }
   // A tooltip over a page, as in the game: the name, the level, what it was about, who gave it; a click looks it up.
@@ -304,9 +308,14 @@
     }
     row.appendChild(img(iconFor(p)));
     var d = new Date(p.t * 1000);
-    row.appendChild(el('div', 'time', pad2(d.getHours()) + ':' + pad2(d.getMinutes())));
+    var meta = el('div', 'entry-meta');
+    var labels = KIND_LABELS[languageKey(lang)] || KIND_LABELS.enUS;
+    var label = labels[p.kind] || L().story;
+    if (p.kind === 'quest' && p.tier >= 2) label += ' · ' + (L().tier[p.tier] || '');
+    meta.appendChild(el('span', 'tag', label));
+    meta.appendChild(el('div', 'time', pad2(d.getHours()) + ':' + pad2(d.getMinutes())));
+    row.appendChild(meta);
     var body = el('div', 'body');
-    if (p.kind === 'quest' && p.tier >= 2) body.appendChild(el('span', 'tag', L().tier[p.tier] || ''));
     body.appendChild(document.createTextNode(p.text));
     if (p.note) body.appendChild(el('span', 'note', p.note));
     row.appendChild(body);
@@ -327,8 +336,9 @@
     var capacity = pageH - 44;   // what is left above the number at the foot
     function newPage(cont, group, n) {
       var page = pageShell(model, false, fmt(L().day, n));
+      page.classList.add('journal-page');
       page.appendChild(el('h2', 'small', cont ? fmt(L().day, n) + ' (…)' : (group.detail && group.detail.title) || fmt(L().day, n)));
-      if (!cont) page.appendChild(el('div', 'sub', groupDate(group)));
+      page.appendChild(el('div', 'sub', groupDate(group)));
       page.appendChild(el('span', 'rule'));
       return page;
     }
@@ -550,14 +560,11 @@
     // alternate sides and numbers
     all.forEach(function (p, i) {
       p.classList.toggle('left', i % 2 === 0); p.classList.toggle('right', i % 2 === 1);
-      if (i >= 2) {
-        var number = el('div', 'pnum');
-        if (p.classList.contains('saga-page')) {
-          number.classList.add('saga-number');
-          number.appendChild(img('ui_laurel_l'));
-          number.appendChild(el('span', '', String(i - 1)));
-          number.appendChild(img('ui_laurel_r'));
-        } else number.textContent = String(i - 1);
+      if (p.classList.contains('saga-page') || p.classList.contains('journal-page')) {
+        var number = el('div', 'pnum saga-number');
+        number.appendChild(img('ui_laurel_l'));
+        number.appendChild(el('span', '', String(p.classList.contains('saga-page') ? i - sagaAt + 1 : i - firstDay + 1)));
+        number.appendChild(img('ui_laurel_r'));
         p.appendChild(number);
       }
     });
@@ -567,11 +574,11 @@
     indexPages.forEach(function (p) {
       p.querySelectorAll('a').forEach(function (a) {
         if (a.dataset.saga) {
-          a.querySelector('.n').textContent = String(sagaAt + 1 - 2);
+          a.querySelector('.n').textContent = '1';
           a.addEventListener('click', function () { goToPage(sagaAt); });
           return;
         }
-        var n = +a.dataset.day; a.querySelector('.n').textContent = String(dayPage[n] + 1 - 2);
+        var n = +a.dataset.day; a.querySelector('.n').textContent = String(dayPage[n] - firstDay + 1);
         a.addEventListener('click', function () { goToPage(dayPage[n]); });
       });
     });

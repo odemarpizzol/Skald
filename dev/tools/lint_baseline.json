@@ -421,6 +421,7 @@
   "GetAddOnMetadata",
   "GetGuildInfo",
   "GetLocale",
+  "GetRealZoneText",
   "GetTime",
   "InCombatLockdown",
   "IsInGroup",

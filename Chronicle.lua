@@ -25,6 +25,7 @@ Chronicle.MAX_BOSSES = 20        -- encounters in one contribution
 Chronicle.MAX_WITH = 10          -- people one contribution names
 Chronicle.MAX_NOTE = 280         -- characters of a note
 Chronicle.MAX_NAME = 24          -- characters of a name
+Chronicle.MAX_BOSS_NAME = 48     -- bytes of a boss's name
 Chronicle.MAX_BYTES = 1800       -- bytes of one contribution once written as text (a few chunks of Comms)
 Chronicle.SLACK = 600            -- seconds of room between two windows that still count as the same adventure
 
@@ -71,7 +72,7 @@ function Chronicle.Build(entries, opts)
             if e.iid == iid then
                 if not seen[e.enc] then
                     seen[e.enc] = true
-                    bosses[#bosses + 1] = { enc = e.enc, t = Int(e.t, 0, 4102444800), tries = Int(e.tries, 0, 99) }
+                    bosses[#bosses + 1] = { enc = e.enc, t = Int(e.t, 0, 4102444800), tries = Int(e.tries, 0, 99), n = e.arg }
                 end
                 if type(e.t) == "number" then
                     t0 = (not t0 or e.t < t0) and e.t or t0
@@ -106,7 +107,9 @@ function Chronicle.Sanitize(c)
             local enc = Int(b.enc, 1, 10000000)
             if enc and not seen[enc] then
                 seen[enc] = true
-                out.bosses[#out.bosses + 1] = { enc = enc, t = Int(b.t, 0, 4102444800), tries = Int(b.tries, 0, 99) }
+                -- n: the name of the boss as the author's client told it (its language), only to show a boss the reader never met
+                out.bosses[#out.bosses + 1] = { enc = enc, t = Int(b.t, 0, 4102444800), tries = Int(b.tries, 0, 99),
+                    n = Chronicle.CleanText(b.n, Chronicle.MAX_BOSS_NAME) }
             end
         end
     end
@@ -225,12 +228,13 @@ function Chronicle.Chapters(store)
         for _, b in ipairs(c.bosses) do
             local x = ch.bossAt[b.enc]
             if not x then
-                x = { enc = b.enc, t = b.t, tries = b.tries, by = {} }
+                x = { enc = b.enc, t = b.t, tries = b.tries, n = b.n, by = {} }
                 ch.bossAt[b.enc] = x
                 ch.bosses[#ch.bosses + 1] = x
             else
                 if b.tries and (not x.tries or b.tries > x.tries) then x.tries = b.tries end
                 if b.t and (not x.t or b.t < x.t) then x.t = b.t end
+                x.n = x.n or b.n
             end
             x.by[#x.by + 1] = c.by
         end
