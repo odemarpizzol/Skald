@@ -10,8 +10,55 @@ ns.ChronicleTab = C
 -- These encounter numbers identify fixtures only; they are not advertised as client encounter IDs.
 C.BOSSES = { 900001, 900002, 900003 }
 C.AUTHORS = { "Lucien", "Aelyndra" }
-C.MAP, C.MAP_W, C.MAP_H, C.NOTE_VIEW = "map_deadmines", 256, 128, 34   -- the hand-drawn map of the instance (512x256), the note box's visible height
+C.MAP, C.MAP_W, C.MAP_H, C.NOTE_VIEW = "map_deadmines", 276, 132, 34   -- the hand-drawn map of the instance (512x256), the note box's visible height
 C.MAP_FRAME_EDGE = 241 / 256   -- the outer lower ink rule in map_thumb_frame, before its transparent bottom margin
+-- Display bounds of the existing drawings, excluding their transparent canvas margins.
+C.MAP_CROPS = {
+    map_alcaz_prison = { 0.244141, 0.750000, 0.050781, 0.949219, 1.126087 },
+    map_alterac_valley = { 0.048828, 0.951172, 0.035156, 0.960938, 1.949367 },
+    map_arathibasin = { 0.048828, 0.951172, 0.039062, 0.960938, 1.957627 },
+    map_blackfathom = { 0.054688, 0.951172, 0.046875, 0.964844, 1.953191 },
+    map_blackmaw_hold = { 0.085938, 0.863281, 0.054688, 0.949219, 1.737991 },
+    map_blackrockdepths = { 0.048828, 0.951172, 0.035156, 0.964844, 1.941176 },
+    map_blackrockspire = { 0.048828, 0.951172, 0.035156, 0.964844, 1.941176 },
+    map_blackwinglair = { 0.048828, 0.951172, 0.035156, 0.960938, 1.949367 },
+    map_dalaran = { 0.281250, 0.685547, 0.050781, 0.949219, 0.900000 },
+    map_darkspear_bg = { 0.111328, 0.871094, 0.085938, 0.914062, 1.834906 },
+    map_deadmines = { 0.048828, 0.951172, 0.035156, 0.960938, 1.949367 },
+    map_demon_fall_canyon = { 0.109375, 0.894531, 0.062500, 0.933594, 1.802691 },
+    map_diremaul = { 0.048828, 0.951172, 0.035156, 0.964844, 1.941176 },
+    map_drowned_city = { 0.140625, 0.871094, 0.054688, 0.953125, 1.626087 },
+    map_excavation_wetlands = { 0.070312, 0.923828, 0.042969, 0.949219, 1.883621 },
+    map_eyestorm = { 0.048828, 0.951172, 0.035156, 0.964844, 1.941176 },
+    map_gilneas_bg = { 0.226562, 0.753906, 0.042969, 0.957031, 1.153846 },
+    map_gnomeregan = { 0.048828, 0.951172, 0.035156, 0.964844, 1.941176 },
+    map_hall_of_thanes = { 0.089844, 0.910156, 0.003906, 0.992188, 1.660079 },
+    map_karazhan_crypts = { 0.101562, 0.894531, 0.035156, 0.945312, 1.742489 },
+    map_kroldok = { 0.218750, 0.783203, 0.054688, 0.949219, 1.262009 },
+    map_maraudon = { 0.048828, 0.951172, 0.035156, 0.964844, 1.941176 },
+    map_moltencore = { 0.048828, 0.951172, 0.039062, 0.964844, 1.949367 },
+    map_naxxramas = { 0.048828, 0.951172, 0.035156, 0.964844, 1.941176 },
+    map_onyxia = { 0.048828, 0.951172, 0.039062, 0.960938, 1.957627 },
+    map_ragefire = { 0.048828, 0.951172, 0.039062, 0.960938, 1.957627 },
+    map_razorfendowns = { 0.048828, 0.951172, 0.035156, 0.964844, 1.941176 },
+    map_razorfenkraul = { 0.048828, 0.951172, 0.039062, 0.964844, 1.949367 },
+    map_ruins_lordaeron = { 0.275391, 0.705078, 0.042969, 0.957031, 0.940171 },
+    map_ruinsahnqiraj = { 0.048828, 0.951172, 0.035156, 0.914062, 2.053333 },
+    map_scarlet_enclave = { 0.113281, 0.888672, 0.042969, 0.960938, 1.689362 },
+    map_scarletmonastery = { 0.048828, 0.951172, 0.035156, 0.964844, 1.941176 },
+    map_scholomance = { 0.048828, 0.951172, 0.035156, 0.964844, 1.941176 },
+    map_shadowfang = { 0.048828, 0.951172, 0.035156, 0.960938, 1.949367 },
+    map_shapers_terrace = { 0.107422, 0.873047, 0.042969, 0.960938, 1.668085 },
+    map_stockade = { 0.048828, 0.951172, 0.035156, 0.964844, 1.941176 },
+    map_stratholme = { 0.048828, 0.951172, 0.035156, 0.964844, 1.941176 },
+    map_sunkentemple = { 0.048828, 0.951172, 0.035156, 0.964844, 1.941176 },
+    map_templeahnqiraj = { 0.048828, 0.951172, 0.035156, 0.964844, 1.941176 },
+    map_uldaman = { 0.048828, 0.951172, 0.035156, 0.964844, 1.941176 },
+    map_wailingcaverns = { 0.048828, 0.951172, 0.039062, 0.960938, 1.957627 },
+    map_warsong = { 0.048828, 0.951172, 0.035156, 0.964844, 1.941176 },
+    map_zulfarrak = { 0.048828, 0.951172, 0.035156, 0.964844, 1.941176 },
+    map_zulgurub = { 0.048828, 0.951172, 0.035156, 0.960938, 1.949367 },
+}
 C.FRAME = { bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 }
 
 function C.Sample()
@@ -56,91 +103,101 @@ local BuildSummary
 C.SUMMARY_ROWS = 8
 BuildSummary = function(outer, refresh)
     local CW, RX = SkaldAPI.CW, SkaldAPI.RIGHT_X
-    local body, head, muted = SkaldAPI.C_BODY, SkaldAPI.C_HEAD, SkaldAPI.C_MUTED
+    local body, muted = SkaldAPI.C_BODY, SkaldAPI.C_MUTED
+    local tooltip = _G.GameTooltip
     local f = CreateFrame("Frame", nil, outer)
     f:SetAllPoints(outer)
     f:Hide()
-    local left = SkaldAPI.PageHeading(f, UI.SUM_MINE, 0)
+    SkaldAPI.PageHeading(f, UI.SUM_MINE, 0, UI.SUM_MINE_SUB)
     local right = SkaldAPI.PageHeading(f, UI.SUM_BOOK, RX)
-    left.subtitle:SetText(UI.SUM_MINE_SUB)
-    local function Row(x, i)
-        local b = CreateFrame("Button", nil, f)
-        b:SetPoint("TOPLEFT", x, -58 - (i - 1) * 44)
-        b:SetSize(CW, 40)
-        b.icon = b:CreateTexture(nil, "ARTWORK")
-        b.icon:SetSize(30, 30)
-        b.icon:SetPoint("TOPLEFT", 0, -2)
-        b.title = b:CreateFontString(nil, "OVERLAY", "SkaldBody")
-        b.title:SetPoint("TOPLEFT", 38, -2)
-        b.title:SetWidth(CW - 38)
-        b.title:SetJustifyH("LEFT")
-        b.title:SetWordWrap(false)
-        ns.ThemeText(b.title, body[1], body[2], body[3])
-        b.meta = b:CreateFontString(nil, "OVERLAY", "SkaldSmall")
-        b.meta:SetPoint("TOPLEFT", 38, -21)
-        b.meta:SetWidth(CW - 38)
-        b.meta:SetJustifyH("LEFT")
-        b.meta:SetWordWrap(false)
-        ns.ThemeText(b.meta, muted[1], muted[2], muted[3])
-        b.line = b:CreateTexture(nil, "ARTWORK")
-        b.line:SetPoint("BOTTOMLEFT", 0, 0)
-        b.line:SetSize(CW, 1)
-        ns.ThemeFill(b.line, muted[1], muted[2], muted[3], 0.3)
-        b.glow = b:CreateTexture(nil, "BACKGROUND")
-        b.glow:SetAllPoints()
-        ns.ThemeFill(b.glow, head[1], head[2], head[3], 0.08)
-        b.glow:Hide()
-        b:SetScript("OnEnter", function(self) self.glow:Show() end)
-        b:SetScript("OnLeave", function(self) self.glow:Hide() end)
-        b:SetScript("OnClick", function(self) if self.Go then self.Go(); refresh() end end)
-        b:Hide()
-        return b
+    local function Column(x, heading, message)
+        local area = SkaldAPI.ScrollArea(f, x, -SkaldAPI.PageStyle.contentY, CW, C.SUMMARY_ROWS * 44)
+        area.scrollStep = 132
+        local empty = SkaldAPI.EmptyState(f, x, heading, message)
+        local range = f:CreateFontString(nil, "OVERLAY", "SkaldSmall")
+        range:SetPoint("TOPLEFT", x, -424); range:SetWidth(CW); range:SetJustifyH("CENTER")
+        ns.ThemeText(range, muted[1], muted[2], muted[3])
+        local column = { area = area, rows = {}, empty = empty, range = range, items = {} }
+        for i = 1, C.SUMMARY_ROWS + 1 do
+            local row = CreateFrame("Button", nil, area.child)
+            row:SetSize(area.contentWidth, 40)
+            row.icon = row:CreateTexture(nil, "ARTWORK")
+            row.icon:SetSize(30, 30); row.icon:SetPoint("TOPLEFT", 0, -2)
+            row.title = row:CreateFontString(nil, "OVERLAY", "SkaldBody")
+            row.title:SetPoint("TOPLEFT", 38, -2); row.title:SetJustifyH("LEFT")
+            ns.ThemeText(row.title, body[1], body[2], body[3])
+            row.meta = row:CreateFontString(nil, "OVERLAY", "SkaldSmall")
+            row.meta:SetPoint("TOPLEFT", 38, -21); row.meta:SetWidth(area.contentWidth - 38)
+            row.meta:SetWordWrap(false); row.meta:SetJustifyH("LEFT")
+            ns.ThemeText(row.meta, muted[1], muted[2], muted[3])
+            row.line = row:CreateTexture(nil, "ARTWORK")
+            row.line:SetPoint("BOTTOMLEFT", 0, 0); row.line:SetSize(area.contentWidth, 1)
+            ns.ThemeFill(row.line, muted[1], muted[2], muted[3], 0.3)
+            row.glow = row:CreateTexture(nil, "BACKGROUND")
+            row.glow:SetAllPoints(); ns.ThemeFill(row.glow, 0.43, 0.12, 0.10, 0.08); row.glow:Hide()
+            row:SetScript("OnEnter", function(self)
+                self.glow:Show()
+                if self.fullTitle then tooltip:SetOwner(self, "ANCHOR_TOP"); tooltip:SetText(self.fullTitle); tooltip:Show() end
+            end)
+            row:SetScript("OnLeave", function(self) self.glow:Hide(); tooltip:Hide() end)
+            row:SetScript("OnClick", function(self) if self.Go then self.Go(); refresh() end end)
+            column.rows[i] = row
+        end
+        function column.Draw(self, offset)
+            local first = math.floor(offset / 44)
+            for i, row in ipairs(self.rows) do
+                local index = first + i
+                local item = self.items[index]
+                row:SetShown(item ~= nil)
+                if item then
+                    row:ClearAllPoints(); row:SetPoint("TOPLEFT", 0, -(index - 1) * 44)
+                    row.fullTitle = item.place
+                    SkaldAPI.FitLabel(row.title, item.place, area.contentWidth - 38, { "SkaldBody", "SkaldControl", "SkaldSmall" })
+                    row.meta:SetText(item.meta)
+                    row.icon:SetTexture(C.TEX .. item.icon)
+                    row.icon:SetDesaturated(item.faded); row.icon:SetAlpha(item.faded and 0.45 or 1)
+                    row.Go = item.Go
+                else row.Go = nil end
+            end
+            range:SetShown(#self.items > C.SUMMARY_ROWS)
+            range:SetText(string.format(L.ATLAS_WHEEL.RANGE, first + 1,
+                math.min(#self.items, math.ceil((offset + area:GetHeight()) / 44)), #self.items))
+        end
+        area:SetScript("OnVerticalScroll", function(self, offset) self:PaintScroll(offset); column:Draw(offset) end)
+        function column.Fill(self, items, key)
+            self.items = items
+            area:SetShown(#items > 0); empty:SetShown(#items == 0)
+            area:SetContentHeight(#items * 44, key)
+            self:Draw(area:GetVerticalScroll())
+        end
+        return column
     end
-    local mine, chapters = {}, {}
-    for i = 1, C.SUMMARY_ROWS do mine[i] = Row(0, i); chapters[i] = Row(RX, i) end
-    local function Empty(x)
-        local fs = f:CreateFontString(nil, "OVERLAY", "SkaldItalic")
-        fs:SetPoint("TOPLEFT", x, -62)
-        fs:SetWidth(CW)
-        fs:SetJustifyH("LEFT")
-        ns.ThemeText(fs, muted[1], muted[2], muted[3])
-        return fs
-    end
-    local mineEmpty, bookEmpty = Empty(0), Empty(RX)
+    local mine = Column(0, UI.SUM_MINE, UI.SUM_MINE_EMPTY)
+    local chapters = Column(RX, UI.LIVE_EMPTY_TITLE, UI.SUM_BOOK_EMPTY)
     local ICON = { sent = "chronicle_shared", private = "chronicle_kept" }
     f.Fill = function(v)
-        right.subtitle:SetText(v.guild or "")
-        for i, b in ipairs(mine) do
-            local x = v.expeditions and v.expeditions[i]
-            b:SetShown(x ~= nil)
-            if x then
-                b.title:SetText(x.place)
-                b.meta:SetText(x.when .. " · " .. (UI.SUM_STATE[x.state] or UI.SUM_STATE.draft))
-                b.icon:SetTexture(C.TEX .. (ICON[x.state] or "chronicle_shared"))
-                b.icon:SetDesaturated(ICON[x.state] == nil)
-                b.icon:SetAlpha(ICON[x.state] and 1 or 0.45)
-                b.Go = function() C.selected = x.key; C.page = math.max(1, x.chapter or 1) end
-            end
+        right:SetHeading(UI.SUM_BOOK, v.guild)
+        local own, shared = {}, {}
+        for _, item in ipairs(v.expeditions or {}) do
+            local x = item
+            own[#own + 1] = { place = x.place, meta = x.when .. " · " .. (UI.SUM_STATE[x.state] or UI.SUM_STATE.draft),
+                icon = ICON[x.state] or "chronicle_shared", faded = ICON[x.state] == nil,
+                Go = function() C.selected = x.key; C.page = math.max(1, x.chapter or 1) end }
         end
-        for i, b in ipairs(chapters) do
-            local ch = v.chapterRows and v.chapterRows[i]
-            b:SetShown(ch ~= nil)
-            if ch then
-                b.title:SetText(ch.place)
-                b.meta:SetText(ch.when .. " · " .. (ch.count == 1 and UI.SUM_VOICE_ONE or string.format(UI.SUM_VOICES, ch.count)))
-                b.icon:SetTexture(C.TEX .. "guild_crest")
-                b.icon:SetDesaturated(false)
-                b.icon:SetAlpha(1)
-                b.Go = function() C.page = ch.index end
-            end
+        for _, item in ipairs(v.chapterRows or {}) do
+            local ch = item
+            shared[#shared + 1] = { place = ch.place, meta = ch.when .. " · " .. (ch.count == 1 and UI.SUM_VOICE_ONE or string.format(UI.SUM_VOICES, ch.count)),
+                icon = "guild_crest", faded = false, Go = function() C.selected = nil; C.page = ch.index end }
         end
-        mineEmpty:SetText((v.expeditions and #v.expeditions > 0) and "" or UI.SUM_MINE_EMPTY)
-        bookEmpty:SetText((v.chapterRows and #v.chapterRows > 0) and "" or UI.SUM_BOOK_EMPTY)
+        mine:Fill(own, (v.guild or "") .. tostring(v.expeditions and v.expeditions[1] and v.expeditions[1].key or ""))
+        chapters:Fill(shared, (v.guild or "") .. tostring(v.chapterRows and v.chapterRows[1] and v.chapterRows[1].when or ""))
     end
-    f.mine, f.chapters = mine, chapters
+    f.mine, f.chapters = mine.rows, chapters.rows
+    f.mineColumn, f.chapterColumn = mine, chapters
     C.summary = f
     return f
 end
+
 local function Build(outer)
     -- Two spreads share the tab: the contents (BuildSummary: your expeditions and the guild's chapters) and the
     -- chapter with your preview (everything below, in a frame of its own so the contents can take its place).
@@ -208,8 +265,6 @@ local function Build(outer)
     local MID = math.floor(CW / 2)
     local leftHeading = SkaldAPI.PageHeading(panel, UI.TITLE, 0)
     local rightHeading = SkaldAPI.PageHeading(panel, UI.MEMORIES, RX)
-    local topLabel = leftHeading.subtitle
-    topLabel:SetText(UI.DEMO_GUILD .. " · " .. UI.DEMO_LABEL)
     local hero = panel:CreateTexture(nil, "ARTWORK")
     hero:SetSize(C.MAP_W, C.MAP_H)
     hero:SetPoint("TOP", panel, "TOPLEFT", MID, -66)
@@ -218,7 +273,7 @@ local function Build(outer)
     local heroFrame = panel:CreateTexture(nil, "OVERLAY", nil, 1)
     -- The frame reaches further down than the map (its thin rules take the stretch), so the crest sits on the
     -- lower rule below the drawing instead of over it (Dalaran fills its picture down to the edge: seen 2026-12-05).
-    local crestSize, titleHeight, metaHeight = 56, 44, 16
+    local crestSize, titleHeight, metaHeight = 34, 22, 16
     local framePad = (C.MAP_H / 0.88 - C.MAP_H) / 2
     local frameHeight = (framePad + C.MAP_H + crestSize / 2 + 2) / C.MAP_FRAME_EDGE
     heroFrame:SetSize(C.MAP_W / 0.88, frameHeight)
@@ -233,7 +288,7 @@ local function Build(outer)
     local metaTop = titleTop + titleHeight + 4
     local crest = Art("crest", MID - crestSize / 2, -crestTop, crestSize)
     local title = Text(0, -titleTop, CW, "SkaldHead2", head, titleHeight, "CENTER")
-    title:SetText(UI.CHAPTER_HEADING)
+    title:SetText(UI.INSTANCE)
     local meta = Text(0, -metaTop, CW, "SkaldSmall", muted, metaHeight, "CENTER")
     meta:SetText(date(UI.DATE_FORMAT, C.T0) .. " · " .. UI.INSTANCE)
     local ornamentY = -(metaTop + metaHeight + 10)
@@ -247,48 +302,90 @@ local function Build(outer)
     ns.ThemeFill(rule, muted[1], muted[2], muted[3], 0.45)
     local bossHead = Text(0, ornamentY - 22, CW, "SkaldSec", head, 18, "CENTER")
     bossHead:SetText(UI.BOSSES)
-    local bossLine = Text(0, ornamentY - 42, CW, "SkaldBody", body, 18, "CENTER")
+    local bossScroll = SkaldAPI.ScrollArea(panel, 0, ornamentY - 42, CW, 18)
+    local bossLine = Text(0, 0, bossScroll.contentWidth, "SkaldBody", body, nil, "LEFT", bossScroll.child)
+    bossLine:SetSpacing(2)
     local synthesis = Text(0, ornamentY - 68, CW, "SkaldItalic", body, 34, "CENTER")
 
-    local notice = rightHeading.subtitle
-    notice:SetText(UI.DEMO_NOTICE)
+    local function SetChapterPicture(map)
+        local crop = C.MAP_CROPS[map or ""] or { 0, 1, 0, 1, 2 }
+        local mapW, mapH = math.min(C.MAP_W, C.MAP_H * crop[5]), C.MAP_H
+        mapH = mapW / crop[5]
+        hero:SetSize(mapW, mapH)
+        hero:SetTexCoord(crop[1], crop[2], crop[3], crop[4])
+        local pad = (mapH / 0.88 - mapH) / 2
+        local frameH = (pad + mapH + crestSize / 2 + 2) / C.MAP_FRAME_EDGE
+        heroFrame:SetSize(mapW / 0.88, frameH)
+        heroFrame:ClearAllPoints(); heroFrame:SetPoint("TOP", hero, "TOP", 0, pad)
+        local edge = 66 - pad + C.MAP_FRAME_EDGE * frameH
+        local crestY = edge - crestSize / 2
+        crest.frame:ClearAllPoints(); crest.frame:SetPoint("TOPLEFT", MID - crestSize / 2, -crestY)
+        local titleY = crestY + crestSize + 8
+        title:ClearAllPoints(); title:SetPoint("TOPLEFT", 0, -titleY)
+        local metaY = titleY + titleHeight + 4
+        meta:ClearAllPoints(); meta:SetPoint("TOPLEFT", 0, -metaY)
+        ornamentY = -(metaY + metaHeight + 10)
+        divider:ClearAllPoints(); divider:SetPoint("TOPLEFT", 0, ornamentY)
+        rule:ClearAllPoints(); rule:SetPoint("TOPLEFT", 0, ornamentY - 7)
+        bossHead:ClearAllPoints(); bossHead:SetPoint("TOPLEFT", 0, ornamentY - 22)
+        bossScroll:ClearAllPoints(); bossScroll:SetPoint("TOPLEFT", 0, ornamentY - 42)
+    end
+    local function SetBosses(list)
+        bossLine:SetHeight(0); bossLine:SetText(list)
+        local h = bossLine:GetStringHeight()
+        h = type(h) == "number" and math.max(18, h) or 18
+        local view = math.min(60, math.max(18, h))
+        bossScroll:SetHeight(view)
+        bossScroll:SetContentHeight(h, tostring(C.demo) .. ":" .. tostring(C.page or 0) .. list)
+        synthesis:ClearAllPoints(); synthesis:SetPoint("TOPLEFT", 0, ornamentY - 50 - view)
+    end
+    local chapterEmpty = SkaldAPI.EmptyState(panel, 0, UI.LIVE_EMPTY_TITLE, UI.LIVE_EMPTY)
+
     -- a map the chronicle has no art for: the compass alone in the frame
     local compass = panel:CreateTexture(nil, "ARTWORK")
     compass:SetSize(64, 64)
     compass:SetPoint("CENTER", hero, "CENTER", 0, 0)
     compass:SetTexture(C.TEX .. "map_compass")
     compass:Hide()
+    -- Signed memories keep their complete text and chosen reading size. The quotation area scrolls
+    -- when two long accounts need more room; the review and its buttons stay in their own section.
+    local memoryScroll = SkaldAPI.ScrollArea(panel, RX, -54, CW, 108)
+    local memoryChild = memoryScroll.child
     local memories = {}
     for i = 1, 2 do
         local y = -56 - (i - 1) * 54
         memories[i] = {
             seal = Art("quill", RX, y - 1, 28),
-            author = Text(RX + 12, y - 34, CW - 12, "SkaldSmall", head, 16),
+            author = Text(12, y - 34, memoryScroll.contentWidth - 12, "SkaldSmall", head, 16, nil, memoryChild),
             state = Text(RX + CW - 150, y + 1, 128, "SkaldSmall", muted, 16, "RIGHT"),
             icon = StateIcon(RX + CW - 20, y),
-            note = Text(RX + 12, y, CW - 12, "SkaldItalic", body, 32),
+            note = Text(12, y, memoryScroll.contentWidth - 12, "SkaldItalic", body, nil, nil, memoryChild),
         }
         memories[i].author:SetJustifyH("RIGHT")
-        local line = panel:CreateTexture(nil, "ARTWORK")
-        line:SetPoint("TOPLEFT", RX, y)
+        local line = memoryChild:CreateTexture(nil, "ARTWORK")
+        line:SetPoint("TOPLEFT", 0, y)
         line:SetSize(1, 48)
         ns.ThemeFill(line, muted[1], muted[2], muted[3], 0.35)
         memories[i].line = line
     end
-    -- Each memory is a quotation: the words, the name right under them, a thin rule on the left as tall as both; the
-    -- next one starts below. (A fixed grid left the name far under a one-line note, seen on 2026-12-05.)
+    -- Each quotation keeps its signature directly below the words, at its measured height.
     local function StackMemories()
-        local y = -54   -- two notes of two lines end at -158, above the ornament at -164
+        local y, key = 0, {}
         for _, m in ipairs(memories) do
             if m.line:IsShown() then
+                m.note:SetHeight(0)
                 local ok, h = pcall(m.note.GetStringHeight, m.note)
-                h = (ok and type(h) == "number" and h > 0) and math.min(h, 32) or 16
-                m.note:ClearAllPoints(); m.note:SetPoint("TOPLEFT", RX + 12, y); m.note:SetHeight(h)
-                m.author:ClearAllPoints(); m.author:SetPoint("TOPLEFT", RX + 12, y - h - 2)
-                m.line:ClearAllPoints(); m.line:SetPoint("TOPLEFT", RX, y + 1); m.line:SetHeight(h + 17)
+                h = (ok and type(h) == "number" and h > 0) and h or 16
+                m.note:ClearAllPoints(); m.note:SetPoint("TOPLEFT", 12, y); m.note:SetHeight(h)
+                m.author:ClearAllPoints(); m.author:SetPoint("TOPLEFT", 12, y - h - 2)
+                m.line:ClearAllPoints(); m.line:SetPoint("TOPLEFT", 0, y + 1); m.line:SetHeight(h + 17)
+                key[#key + 1] = (m.note:GetText() or "") .. "\031" .. (m.author:GetText() or "")
                 y = y - h - 24
             end
         end
+        local signature = tostring(C.demo) .. ":" .. tostring(C.page or 0) .. table.concat(key, "\030")
+        memoryScroll:SetContentHeight(-y, signature)
+        memoryScroll:SetShown(#key > 0)
     end
     -- An unwritten memory is an invitation, never a signed quotation. Reuse the package's art and fonts.
     local emptyMemory = {
@@ -302,8 +399,8 @@ local function Build(outer)
     writeMemory:SetSize(CW - 44, 23)
     writeMemory.text = Text(0, -3, CW - 44, "SkaldBody", head, 18, nil, writeMemory)
     writeMemory.text:SetText(L.EDITORIAL.MEMORY_WRITE)
-    writeMemory:SetScript("OnEnter", function() writeMemory.text:SetAlpha(0.7) end)
-    writeMemory:SetScript("OnLeave", function() writeMemory.text:SetAlpha(1) end)
+    writeMemory:SetScript("OnEnter", function() ns.ThemeAlpha(writeMemory.text, 0.7, 1) end)
+    writeMemory:SetScript("OnLeave", function() ns.ThemeAlpha(writeMemory.text, 1, 1) end)
     emptyMemory.write = writeMemory
     local function ShowEmptyMemory(shown, authors, canWrite)
         emptyMemory.title:SetShown(shown)
@@ -311,9 +408,8 @@ local function Build(outer)
         emptyMemory.seal.frame:SetShown(shown)
         writeMemory:SetShown(shown and canWrite)
         if not shown then return end
-        ShowArt(emptyMemory.seal)
-        -- With no declared art, leave the invitation as text rather than an empty icon frame.
-        emptyMemory.seal.frame:SetShown(C.ArtAvailable("quill"))
+        emptyMemory.seal.texture:SetTexture(C.TEX .. "dd_scroll")
+        ns.ThemeBackdrop(emptyMemory.seal.frame, {0,0,0,0}, {0,0,0,0})
         local text = authors and #authors == 1 and string.format(L.EDITORIAL.MEMORY_EMPTY_AUTHOR, authors[1])
             or L.EDITORIAL.MEMORY_EMPTY_BODY
         emptyMemory.text:SetFontObject("SkaldItalic")
@@ -339,38 +435,25 @@ local function Build(outer)
     suggested:Hide()
     local factsHead = Text(RX, -204, CW, "SkaldSmall", muted, 14)
     factsHead:SetText(UI.FACTS)
-    -- Everything that will be sent is written here in full (no "and N more"): up to three lines in the small letter, and
-    -- the mouse wheel for a longer list. No scroll bar: the arrow buttons of the game's template sat on the page like
-    -- stray badges (seen on 2026-12-05).
-    local factsScroll = CreateFrame("ScrollFrame", nil, panel)
-    factsScroll:SetPoint("TOPLEFT", RX, -219)
-    factsScroll:SetSize(CW, 42)
-    local factsChild = CreateFrame("Frame", nil, factsScroll)
-    factsChild:SetSize(CW, 42)
-    factsScroll:SetScrollChild(factsChild)
-    local facts = Text(0, 0, CW, "SkaldBody", body, nil, nil, factsChild)
+    -- The full outgoing facts and names remain readable at the chosen text size.
+    local factsScroll = SkaldAPI.ScrollArea(panel, RX, -219, CW, 42)
+    local facts = Text(0, 0, factsScroll.contentWidth, "SkaldBody", body, nil, nil, factsScroll.child)
     local function SetFacts(text)
-        local changed = facts:GetText() ~= text
-        facts:SetFontObject("SkaldBody")
-        facts:SetHeight(0)
-        facts:SetText(text or "")
-        local ok, h = pcall(facts.GetStringHeight, facts)
-        if ok and type(h) == "number" and h > 38 then
-            facts:SetFontObject("SkaldSmall")
-            ok, h = pcall(facts.GetStringHeight, facts)
-        end
-        h = (ok and type(h) == "number") and math.max(42, h) or 42
-        facts:SetHeight(h)
-        factsChild:SetHeight(h)
-        if changed then factsScroll:SetVerticalScroll(0) end
+        facts:SetHeight(0); facts:SetText(text or "")
+        local h = facts:GetStringHeight()
+        h = type(h) == "number" and math.max(42, h) or 42
+        facts:SetHeight(h); factsScroll:SetContentHeight(h, tostring(C.page or 0) .. (text or ""))
     end
-    factsScroll:EnableMouseWheel(true)
-    factsScroll:SetScript("OnMouseWheel", function(self, delta)
-        self:SetVerticalScroll(math.max(0, math.min(self:GetVerticalScrollRange(), self:GetVerticalScroll() - delta * 14)))
-    end)
     local namesHead = Text(RX, -264, CW, "SkaldSmall", muted, 14)
     namesHead:SetText(UI.NAMES)
-    local names = Text(RX, -279, CW, "SkaldBody", body, 17)
+    local namesScroll = SkaldAPI.ScrollArea(panel, RX, -279, CW, 18)
+    local names = Text(0, 0, namesScroll.contentWidth, "SkaldBody", body, nil, nil, namesScroll.child)
+    local function SetNames(text)
+        names:SetHeight(0); names:SetText(text)
+        local h = names:GetStringHeight()
+        namesScroll:SetContentHeight(type(h) == "number" and h or 18, tostring(C.page or 0) .. (text or ""))
+    end
+    local reviewEmpty = SkaldAPI.EmptyState(panel, RX, L.EDITORIAL.REVIEW_EMPTY_TITLE, UI.LIVE_NO_OWN, { y = 190 })
     local noteFrame = CreateFrame("Frame", nil, panel, "BackdropTemplate")
     noteFrame:SetPoint("TOPLEFT", RX, -300)
     noteFrame:SetSize(CW, 44)
@@ -433,7 +516,7 @@ local function Build(outer)
     note:SetScript("OnEscapePressed", function(self) CommitNote(); self:ClearFocus() end)
     local actions = {}
     local function Action(key, caption, x, width, state, style)
-        local button = SkaldAPI.MakeButton(panel, width, 25, caption, style)
+        local button = SkaldAPI.MakeButton(panel, width, SkaldAPI.PageStyle.controlH, caption, style)
         button:SetPoint("TOPLEFT", RX + x, -350)
         button:SetScript("OnClick", function()
             if not C.state then return end
@@ -443,7 +526,7 @@ local function Build(outer)
                 C.state.status = state
                 C.state.feedback = UI.NOT_SENT
             else
-                C.state.feedback = C.LiveAction(key, C.state.note)
+                C.state.feedback = C.LiveAction(key, C.state.note, C.state.ownKey)
             end
             refresh()
         end)
@@ -472,24 +555,24 @@ local function Build(outer)
     local function DemoRefresh()
         if not C.state or not C.state.data then return end
         -- what the live book may have changed
-        topLabel:SetText(UI.DEMO_GUILD .. " · " .. UI.DEMO_LABEL)
-        notice:SetText(UI.DEMO_NOTICE)
+        leftHeading:SetHeading(UI.TITLE, UI.DEMO_GUILD .. " · " .. UI.DEMO_LABEL)
+        rightHeading:SetHeading(UI.MEMORIES, UI.DEMO_NOTICE)
         ShowEmptyMemory(false)
-        title:SetText(UI.CHAPTER_HEADING)
+        chapterEmpty:Hide(); reviewEmpty:Hide()
+        title:SetText(UI.INSTANCE)
         meta:SetText(date(UI.DATE_FORMAT, C.T0) .. " · " .. UI.INSTANCE)
         suggested:SetText(UI.CHAPTER_TITLE)
         hero:SetTexture(C.TEX .. C.MAP)
+        SetChapterPicture(C.MAP)
         for _, region in ipairs({ hero, heroFrame, crest.frame, bossHead, bossLine, previewHead, factsHead, factsScroll, facts, namesHead, names,
-            noteFrame, status, feedback, optOut, privacy }) do region:Show() end
+            noteFrame, status, feedback, optOut, privacy, title, meta, synthesis, bossScroll, namesScroll }) do region:Show() end
         suggested:Hide()
         compass:Hide()
         for _, b in pairs(actions) do b:Show() end
         local data = C.state.data
         local chapter = data.chapter
         local bosses = BossNames(chapter.bosses)
-        bossLine:SetFontObject("SkaldBody"); bossLine:SetHeight(18)
-        bossLine:SetText(table.concat(bosses, " · "))
-        synthesis:ClearAllPoints(); synthesis:SetPoint("TOPLEFT", 0, ornamentY - 68)
+        SetBosses("· " .. table.concat(bosses, "\n· "))
         FitText(synthesis, string.format(UI.SYNTHESIS, chapter.count, #chapter.bosses), "SkaldItalic", 34)
         ShowArt(crest)
         local withDivider = C.ArtAvailable("divider")
@@ -504,7 +587,7 @@ local function Build(outer)
         for i, memory in ipairs(memories) do
             local signed = chapter.notes[i]
             memory.author:SetText("— " .. signed.by)
-            FitText(memory.note, signed.text, "SkaldItalic", 32)
+            memory.note:SetFontObject("SkaldItalic"); memory.note:SetText(signed.text)
             memory.note:Show(); memory.author:Show()
             ns.ThemeText(memory.note, body[1], body[2], body[3])
             local state = signed.by == C.AUTHORS[1] and C.state.status or "received"
@@ -517,7 +600,7 @@ local function Build(outer)
         StackMemories()
         local when = date(UI.DATE_FORMAT, data.own.t0) .. " · " .. date("%H:%M", data.own.t0) .. "–" .. date("%H:%M", data.own.t1)
         SetFacts(string.format(UI.FACTS_BODY, UI.INSTANCE, when, table.concat(BossNames(data.own.bosses), ", ")))
-        names:SetText(string.format(UI.NAMES_BODY, data.authors[1], data.authors[2]))
+        SetNames(string.format(UI.NAMES_BODY, data.authors[1], data.authors[2]))
         status:SetText(StateLabel(C.state.status))
         ShowState(stateIcon, C.state.status)
         ShowDecision(C.state.status)
@@ -531,10 +614,12 @@ local function Build(outer)
     local function LiveRefresh()
         if not C.state or C.state.data then C.state = { note = "", live = true } end
         local v = C.LiveView()
-        topLabel:SetText(v.count > 0 and (v.guild .. " · " .. string.format(UI.LIVE_LABEL, v.index, v.count)) or v.guild)
-        notice:SetText(L.EDITORIAL.MEMORIES)
-        FitText(title, v.heading, "SkaldHead2", 44)
+        leftHeading:SetHeading(UI.TITLE, v.localPreview and (v.guild .. " · " .. UI.STATUS_DRAFT)
+            or (v.count > 0 and (v.guild .. " · " .. string.format(UI.LIVE_LABEL, v.index, v.count)) or v.guild))
+        rightHeading:SetHeading(UI.MEMORIES, L.EDITORIAL.MEMORIES)
+        FitText(title, v.heading, "SkaldHead2", titleHeight)
         meta:SetText(v.meta or "")
+        SetChapterPicture(v.map)
         hero:SetShown(v.map ~= nil)
         if v.map then hero:SetTexture(C.TEX .. v.map) end
         heroFrame:SetShown(not v.empty)
@@ -542,22 +627,22 @@ local function Build(outer)
         crest.frame:SetShown(not v.empty)
         if not v.empty then ShowArt(crest) end
         bossHead:SetShown(not v.empty)
-        -- many bosses take two lines (seen with seven in Dalaran on 2026-12-05): the synthesis goes down to make room
-        local list = table.concat(v.bosses or {}, " · ")
-        bossLine:SetFontObject("SkaldBody"); bossLine:SetHeight(0); bossLine:SetText(list)
-        local okH, h = pcall(bossLine.GetStringHeight, bossLine)
-        local two = okH and type(h) == "number" and h > 20
-        if two then FitText(bossLine, list, "SkaldBody", 36) else bossLine:SetHeight(18) end
-        synthesis:ClearAllPoints(); synthesis:SetPoint("TOPLEFT", 0, ornamentY - (two and 86 or 68))
+        -- Long boss lists scroll within their section and keep the summary clear of the folio.
+        SetBosses("· " .. table.concat(v.bosses or {}, "\n· "))
         FitText(synthesis, v.synthesis or "", "SkaldItalic", 34)
         local withDivider = C.ArtAvailable("divider")
         if withDivider then divider:SetTexture(C.TEX .. "guild_divider"); divider2:SetTexture(C.TEX .. "guild_divider") end
         divider:SetShown(withDivider); divider2:SetShown(withDivider)
         rule:SetShown(not withDivider); rule2:SetShown(not withDivider)
+        chapterEmpty:SetShown(v.empty == true)
+        for _, region in ipairs({ title, meta, divider, rule, bossScroll, synthesis }) do
+            if v.empty then region:Hide() end
+        end
+        if not v.empty then title:Show(); meta:Show(); bossScroll:Show(); synthesis:Show() end
         for i, memory in ipairs(memories) do
             local m = v.memories and v.memories[i]
             memory.author:SetText(m and ("— " .. m.by) or "")
-            FitText(memory.note, m and m.text or "", "SkaldItalic", 32)
+            memory.note:SetFontObject("SkaldItalic"); memory.note:SetText(m and m.text or "")
             memory.state:SetText(m and StateLabel(m.state) or "")
             memory.seal.frame:SetShown(m ~= nil)
             if m then ShowArt(memory.seal); ShowState(memory.icon, m.state) else memory.icon.frame:Hide() end
@@ -567,17 +652,25 @@ local function Build(outer)
             ns.ThemeText(memory.note, body[1], body[2], body[3])
         end
         StackMemories()
+        C.state.drafts = C.state.drafts or {}
+        if C.state.ownKey ~= v.ownKey then
+            if C.state.ownKey then C.state.drafts[C.state.ownKey] = C.state.note or "" end
+            C.state.ownKey = v.ownKey
+            C.state.note = v.ownKey and (C.state.drafts[v.ownKey] or v.ownNote or "") or ""
+            C.state.feedback = nil
+        end
         local own = v.own
         ShowEmptyMemory(not v.memories or #v.memories == 0, v.memoryAuthors, own ~= nil)
-        for _, region in ipairs({ factsHead, factsScroll, facts, namesHead, names, noteFrame, status }) do region:SetShown(own ~= nil) end
+        for _, region in ipairs({ factsHead, factsScroll, facts, namesHead, names, namesScroll, noteFrame, status }) do region:SetShown(own ~= nil) end
         suggested:Hide()
         for _, b in pairs(actions) do b:SetShown(own ~= nil and v.ownState ~= "queued") end
         optOut:Hide()
-        previewHead:Show()
+        previewHead:SetShown(own ~= nil)
+        reviewEmpty:SetShown(own == nil)
         if own then
             suggested:SetText(v.ownTitle)
             SetFacts(v.ownFacts)
-            names:SetText(v.ownNames)
+            SetNames(v.ownNames)
             status:SetText(StateLabel(v.ownState))
             ShowState(stateIcon, v.ownState)
             ShowDecision(v.ownState)
@@ -586,7 +679,7 @@ local function Build(outer)
             ShowDecision(nil)
         end
         feedback:SetText(C.state.feedback or (own and "" or UI.LIVE_NO_OWN))
-        feedback:SetShown(true)
+        feedback:SetShown(own ~= nil or (C.state.feedback ~= nil and C.state.feedback ~= ""))
         if (note:GetText() or "") ~= (C.state.note or "") then editing = true; note:SetText(C.state.note or ""); editing = false end
         placeholder:SetShown((note:GetText() or "") == "")
     end
@@ -597,8 +690,13 @@ local function Build(outer)
         panel:SetShown(not contents)
         summary:SetShown(contents)
         if contents then summary.Fill(C.LiveView()) end
+        if SkaldAPI.RefreshFooter then SkaldAPI.RefreshFooter() end
     end
     panel.crest, panel.memories, panel.noteBox, panel.actions = crest, memories, note, actions
+    panel.memoryScroll, panel.memoryChild = memoryScroll, memoryChild
+    panel.memoryThumb = memoryScroll.thumb
+    panel.bossScroll, panel.bossLine, panel.namesScroll = bossScroll, bossLine, namesScroll
+    panel.chapterEmpty, panel.reviewEmpty = chapterEmpty, reviewEmpty
     panel.status, panel.feedback, panel.optOut, panel.facts, panel.noteFrame = status, feedback, optOut, facts, noteFrame
     panel.notePlaceholder = placeholder
     panel.emptyMemory = emptyMemory
@@ -609,9 +707,11 @@ local function Build(outer)
     refresh()
     -- the corners of the book turn the chapters of the live book
     local pager = {
-        Turn = function(delta) C.page = math.max(0, (C.page or 0) + delta); refresh() end,
+        Turn = function(delta) C.selected = nil; C.page = math.max(0, math.min(math.max(1, C.chapterCount or 0), (C.page or 0) + delta)); refresh() end,
         CanPrev = function() return not C.demo and (C.page or 0) > 0 end,
         CanNext = function() return not C.demo and (C.page or 0) < math.max(1, C.chapterCount or 0) end,
+        Current = function() return C.demo and 1 or ((C.page or 0) + 1) end,
+        Count = function() return C.demo and 1 or (math.max(1, C.chapterCount or 0) + 1) end,
     }
     return refresh, pager
 end
@@ -742,12 +842,15 @@ function C.Expeditions()
     end
     return list
 end
-function C.Contribution(rev, note)
+function C.Contribution(rev, note, sourceKey)
     local chron = ns.Chronicle
     -- the expedition chosen in the contents (C.selected), else the newest
     local list = C.Expeditions()
     local pick = list[1]
-    for _, x in ipairs(list) do if C.selected and x.key == C.selected then pick = x end end
+    local wanted = sourceKey or C.selected
+    if sourceKey then pick = nil end
+    for _, x in ipairs(list) do if wanted and x.key == wanted then pick = x end end
+    if sourceKey and not pick then return nil, false end
     if pick then
         local c = chron.Build(pick.pages, { rev = rev, note = note })
         if c then return c, false end
@@ -1055,6 +1158,15 @@ local function IsTest(c)
     return true
 end
 
+-- Bind a personal account to the chapter it actually witnessed, using the same adventure
+-- rule as the shared book. Reading an old chapter must never prepare a different dungeon.
+local function MatchesChapter(ch, own)
+    if not ch or not own then return false end
+    return ns.Chronicle.SameAdventure(
+        { iid = ch.iid, t0 = ch.t0, t1 = ch.t1, bosses = ch.bosses, by = ch.authors[1], with = ch.authors },
+        { iid = own.iid, t0 = own.t0, t1 = own.t1, bosses = own.bosses, by = RealMe(), with = own.with })
+end
+
 function C.LiveView()
     local store, guild = C.Book(false)
     local real = ns.Chronicle.NewStore()
@@ -1066,17 +1178,43 @@ function C.LiveView()
     -- page 0 is the contents; 1.. the chapters (a book without one still has page 1, for your preview)
     C.page = math.max(0, math.min(C.page or 0, math.max(1, #chapters)))
     local index = math.max(1, C.page)
-    local v = { guild = guild or UI.NET_NO_GUILD, count = #chapters, index = index, summary = C.page == 0 }
     local ch = chapters[index]
+    local own, test = C.Contribution(1, nil, C.selected)
+    if test then own = nil end
+    local localPreview = false
+    if C.page > 0 then
+        if C.selected and own then
+            local matched
+            for i, chapter in ipairs(chapters) do if MatchesChapter(chapter, own) then matched = i; break end end
+            if matched then
+                C.page, index, ch = matched, matched, chapters[matched]
+            else
+                localPreview = true
+            end
+        elseif ch then
+            if not MatchesChapter(ch, own) then
+                own = nil
+                for _, expedition in ipairs(C.Expeditions()) do
+                    local candidate, probe = C.Contribution(1, nil, expedition.key)
+                    if candidate and not probe and MatchesChapter(ch, candidate) then own = candidate; break end
+                end
+            end
+        elseif own then
+            localPreview = true
+        end
+        if localPreview then
+            ch = { iid = own.iid, t0 = own.t0, t1 = own.t1, bosses = own.bosses,
+                authors = { RealMe() or "?" }, notes = {}, count = 1 }
+        end
+    end
+    local v = { guild = guild or UI.NET_NO_GUILD, count = #chapters, index = index, summary = C.page == 0,
+        localPreview = localPreview }
     -- the contents: your expeditions and the chapters of the book
     v.chapterRows, v.expeditions = {}, {}
     for i, c in ipairs(chapters) do
-        if #v.chapterRows < C.SUMMARY_ROWS then
-            v.chapterRows[#v.chapterRows + 1] = { index = i, place = C.InstanceName(c.iid), when = date(UI.DATE_FORMAT, c.t0), count = c.count }
-        end
+        v.chapterRows[#v.chapterRows + 1] = { index = i, place = C.InstanceName(c.iid), when = date(UI.DATE_FORMAT, c.t0), count = c.count }
     end
     for _, x in ipairs(C.Expeditions()) do
-        if #v.expeditions >= C.SUMMARY_ROWS then break end
         local at
         for i, c in ipairs(chapters) do
             if c.iid == x.iid and x.t0 <= (c.t1 or c.t0) + 4 * 3600 and x.t1 >= c.t0 - 4 * 3600 then at = i; break end
@@ -1087,8 +1225,8 @@ function C.LiveView()
     local me = RealMe()
     if ch then
         local place = C.InstanceName(ch.iid)
-        v.heading = string.format(UI.LIVE_HEADING, place)
-        v.meta = date(UI.DATE_FORMAT, ch.t0) .. " · " .. place
+        v.heading = place
+        v.meta = date(UI.DATE_FORMAT, ch.t0) .. " · " .. date("%H:%M", ch.t0) .. "–" .. date("%H:%M", ch.t1)
         v.map = ns.ZoneCard and ns.ZoneCard.INSTANCE_ART and ns.ZoneCard.INSTANCE_ART[ch.iid] or nil
         v.bosses = {}
         for _, b in ipairs(ch.bosses) do v.bosses[#v.bosses + 1] = BossName(b) end
@@ -1112,14 +1250,19 @@ function C.LiveView()
         v.heading = UI.LIVE_EMPTY_TITLE
         v.synthesis = UI.LIVE_EMPTY
     end
-    -- your own contribution: the newest dungeon of the diary (never the test one)
-    local own, test = C.Contribution(1)
-    if own and not test then
+    -- The personal review belongs to this chapter (or to the expedition explicitly selected in the contents).
+    if own then
         local place = C.InstanceName(own.iid)
         local names = {}
         for _, b in ipairs(own.bosses) do names[#names + 1] = BossName(b) end
         local when = date(UI.DATE_FORMAT, own.t0) .. " · " .. date("%H:%M", own.t0) .. "–" .. date("%H:%M", own.t1)
         v.own = own
+        v.ownKey = C.OwnKey(own)
+        for _, contribution in pairs(store and store.contribs or {}) do
+            if me and ns.Comms.SameName(contribution.by, me) and C.OwnKey(contribution) == v.ownKey then
+                v.ownNote = contribution.note
+            end
+        end
         v.ownTitle = (string.format(UI.LIVE_HEADING, place):gsub("\n", ": "))
         v.ownFacts = string.format(UI.FACTS_BODY, place, when, table.concat(names, ", "))
         local outgoingNames = { me or "?" }
@@ -1131,10 +1274,12 @@ function C.LiveView()
 end
 
 -- The buttons of the live page. Returns the line to show under them.
-function C.LiveAction(key, note)
-    local own, test = C.Contribution(1)
+function C.LiveAction(key, note, sourceKey)
+    local own, test = C.Contribution(1, nil, sourceKey)
     if not own or test then return UI.LIVE_NO_OWN end
     local ownKey = C.OwnKey(own)
+    if sourceKey and ownKey ~= sourceKey then return UI.LIVE_NO_OWN end
+    C.selected = ownKey
     note = ns.Chronicle.CleanText(note or "", ns.Chronicle.MAX_NOTE)
     if key == "share" then
         if not C.NetOn() then return UI.NET_NEED_ON end

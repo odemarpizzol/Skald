@@ -312,12 +312,15 @@ local function BuildTab(panel)
         row.when = row:CreateFontString(nil, "OVERLAY", "SkaldSmall")
         row.when:SetPoint("TOPLEFT", 42, -2)
         row.when:SetWidth(CW - 62)
+        row.when:SetWordWrap(false)
+        row.when:SetHeight(12)
         row.when:SetJustifyH("LEFT")
         ns.ThemeText(row.when, muted[1], muted[2], muted[3])
-        row.text = row:CreateFontString(nil, "OVERLAY", "SkaldBody")
+        row.text = row:CreateFontString(nil, "OVERLAY", "SkaldControl")
         row.text:SetPoint("TOPLEFT", 42, -16)
         row.text:SetWidth(CW - 42)
         row.text:SetHeight(32)
+        row.text:SetWordWrap(true)
         row.text:SetJustifyH("LEFT")
         row.text:SetJustifyV("TOP")
         ns.ThemeText(row.text, body[1], body[2], body[3])
@@ -330,6 +333,7 @@ local function BuildTab(panel)
             self.hover:Show()
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             GameTooltip:AddLine(L.SEARCH_OPEN, 1, 1, 1, true)
+            if self.fullText then GameTooltip:AddLine((self.fullText:gsub("|", "||")), 1, 1, 1, true) end
             GameTooltip:Show()
         end)
         row:SetScript("OnLeave", function(self) self.hover:Hide(); GameTooltip:Hide() end)
@@ -343,6 +347,8 @@ local function BuildTab(panel)
         rows[i] = row
     end
     panel.rows = rows   -- for the tests
+    local empty = SkaldAPI.EmptyState(panel, RIGHT_X, L.EDITORIAL.SEARCH_EMPTY_TITLE, L.SEARCH_HINT)
+    panel.emptyState = empty
 
     local pages = 1
     refresh = function()
@@ -369,6 +375,9 @@ local function BuildTab(panel)
         hint:SetShown(not searching)
         count:SetShown(searching)
         capNote:SetShown(searching and total > #results)
+        empty:SetShown(not searching or #results == 0)
+        empty:SetMessage(searching and L.SEARCH_NONE or L.EDITORIAL.SEARCH_EMPTY_TITLE,
+            searching and L.EDITORIAL.SEARCH_EMPTY_HINT or L.SEARCH_HINT)
         if searching then
             count:SetText(total > 0 and string.format(L.SEARCH_FOUND, total) or L.SEARCH_NONE)
             capNote:SetText(string.format(L.SEARCH_SHOWN, #results))
@@ -392,7 +401,14 @@ local function BuildTab(panel)
                 end
                 row.when:SetText(line)
                 local ok, text = pcall(SkaldAPI.Render, e)
-                row.text:SetText(ok and Search.Highlight(Plain(text), terms, found, 120) or "")
+                row.fullText = ok and Plain(text) or nil
+                row.text:SetHeight(0)
+                for limit = 120, 20, -20 do
+                    row.text:SetText(ok and Search.Highlight(Plain(text), terms, found, limit) or "")
+                    local h = row.text:GetStringHeight()
+                    if type(h) ~= "number" or h <= 32 then break end
+                end
+                row.text:SetHeight(32)
             end
         end
     end

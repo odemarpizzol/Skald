@@ -1108,15 +1108,8 @@ local function BuildBattleground(panel, sheet)
     local muted = SkaldAPI.C_MUTED or { 0.42, 0.29, 0.17 }
 
     local TEX = "Interface\\AddOns\\Skald\\Textures\\skald2\\"
-    SkaldAPI.PageHeading(panel, UI.FIELDS, RIGHT_X, PAGE_TEXT.PVP)
-    -- the seal stands to the left of the title's own letters, whatever the language makes of their width
-    local title = SkaldAPI.PageHeading(panel, UI.TITLE, 0, PAGE_TEXT.PVP)
-    local seal = panel:CreateTexture(nil, "ARTWORK")
-    seal:SetSize(40, 40)
-    local okW, titleW = pcall(function() return title:GetStringWidth() end)
-    titleW = (okW and type(titleW) == "number") and titleW or 200
-    seal:SetPoint("TOPRIGHT", panel, "TOPLEFT", CW / 2 - titleW / 2 - 6, 2)
-    seal:SetTexture(TEX .. "pvp_title_seal")
+    panel.rightHeading = SkaldAPI.PageHeading(panel, UI.FIELDS, RIGHT_X, PAGE_TEXT.PVP)
+    panel.leftHeading = SkaldAPI.PageHeading(panel, UI.TITLE, 0, PAGE_TEXT.PVP)
 
     local function Line(x, y, width, font, justify, color)
         local fs = panel:CreateFontString(nil, "OVERLAY", font or "SkaldBody")
@@ -1129,8 +1122,6 @@ local function BuildBattleground(panel, sheet)
     end
 
     -- the left page: the totals, a bar of won against lost, the game's own count and the word about the open world
-    local chapter = Line(0, -80, CW, "SkaldBody", "CENTER", head)
-    chapter:SetText(CH.BG)
     -- two banners side by side, the numbers large under each and the share of wins in a faded seal between them
     local function Centre(cx, y, width, font, color)
         local fs = panel:CreateFontString(nil, "OVERLAY", font)
@@ -1165,34 +1156,25 @@ local function BuildBattleground(panel, sheet)
     local matches = Line(0, -272, CW, "SkaldBody", "CENTER")
     local story = Line(30, -324, CW - 60, "SkaldBody", "CENTER", body)
     story:SetWordWrap(true)
-    local empty = Line(0, -140, CW, "SkaldBody", "CENTER", muted)
-    empty:SetText(UI.EMPTY)
-    empty:Hide()
-    -- the right page of a diary with no battleground yet: the seal large and faded, and a line under it
-    local emptySeal = panel:CreateTexture(nil, "ARTWORK")
-    emptySeal:SetSize(110, 110)
-    emptySeal:SetPoint("TOP", panel, "TOPLEFT", RIGHT_X + CW / 2, -120)
-    emptySeal:SetTexture(TEX .. "pvp_title_seal")
-    emptySeal:SetAlpha(0.4)
-    emptySeal:Hide()
-    local emptyHint = Line(RIGHT_X + 20, -250, CW - 40, "SkaldBody", "CENTER", muted)
-    emptyHint:SetWordWrap(true)
-    emptyHint:SetText(UI.EMPTY_HINT)
-    emptyHint:Hide()
+    local empty = SkaldAPI.EmptyState(panel, 0, CH.UNWRITTEN, UI.EMPTY, { y = 104 })
+    local emptyFields = SkaldAPI.EmptyState(panel, RIGHT_X, UI.RECENT, UI.EMPTY_HINT, { y = 104 })
+    panel.emptyState, panel.emptyFields = empty, emptyFields
 
     -- the right page: one row per field, then the newest matches (a click opens the page in the book)
     local fieldRows = {}
     for i = 1, P.FIELD_ROWS do
-        local y = -54 - (i - 1) * 26
+        local y = -66 - (i - 1) * 26
         fieldRows[i] = { name = Line(RIGHT_X, y, CW - 150, "SkaldBody"), rec = Line(RIGHT_X + CW - 150, y, 150, "SkaldSmall", "RIGHT", muted) }
+        fieldRows[i].name:SetHeight(22)
+        fieldRows[i].rec:SetHeight(22)
     end
-    local recentHead = Line(RIGHT_X, -54 - P.FIELD_ROWS * 26 - 14, CW, "SkaldBody", "LEFT", head)
+    local recentHead = Line(RIGHT_X, -66 - P.FIELD_ROWS * 26 - 14, CW, "SkaldBody", "LEFT", head)
     recentHead:SetText(UI.RECENT)
     local recentRows = {}
     for i = 1, P.RECENT_ROWS do
         local row = CreateFrame("Button", nil, panel)
         row:SetSize(CW, 24)
-        row:SetPoint("TOPLEFT", RIGHT_X, -54 - P.FIELD_ROWS * 26 - 40 - (i - 1) * 26)
+        row:SetPoint("TOPLEFT", RIGHT_X, -66 - P.FIELD_ROWS * 26 - 40 - (i - 1) * 26)
         row.mark = row:CreateTexture(nil, "ARTWORK")
         row.mark:SetSize(22, 22)
         row.mark:SetPoint("LEFT", 0, 0)
@@ -1223,8 +1205,7 @@ local function BuildBattleground(panel, sheet)
         local data = P.Data()
         local none = data.total == 0
         empty:SetShown(none)
-        emptySeal:SetShown(none)
-        emptyHint:SetShown(none)
+        emptyFields:SetShown(none)
         story:SetShown(not none)
         story:SetText(none and "" or P.Line(data.total))
         for _, region in ipairs({ matches, wonBanner, lostBanner, wonNum, lostNum, wonWord, lostWord, medal, pctText }) do
@@ -1239,12 +1220,12 @@ local function BuildBattleground(panel, sheet)
         end
         for i, r in ipairs(fieldRows) do
             local f = data.fields[(sheet() - 1) * P.FIELD_ROWS + i]
-            r.name:SetText(f and f.label or "")
-            r.rec:SetText(f and string.format(UI.REC, f.won, f.lost) or "")
+            SkaldAPI.FitLabel(r.name, f and f.label or "", CW - 150, { "SkaldBody", "SkaldControl", "SkaldSmall" })
+            SkaldAPI.FitLabel(r.rec, f and string.format(UI.REC, f.won, f.lost) or "", 150, { "SkaldSmall" })
         end
         -- "Last matches" follows the last field listed, not a fixed place, so a few fields leave no gap
         local listed = math.max(1, math.min(#data.fields - (sheet() - 1) * P.FIELD_ROWS, P.FIELD_ROWS))
-        local top = -54 - listed * 26 - 22
+        local top = -66 - listed * 26 - 22
         recentHead:ClearAllPoints()
         recentHead:SetPoint("TOPLEFT", RIGHT_X, top)
         for i, row in ipairs(recentRows) do
@@ -1258,13 +1239,15 @@ local function BuildBattleground(panel, sheet)
             if e then
                 row.mark:SetTexture(TEX .. (e.won and "pvp_won" or "pvp_lost"))
                 row.date:SetText(e.t and date(UI.DATE, e.t) or "")
-                row.text:SetText(tostring(e.arg or "?") .. ", " .. (e.won and UI.WON_TAG or UI.LOST_TAG))
+                SkaldAPI.FitLabel(row.text, tostring(e.arg or "?") .. ", " .. (e.won and UI.WON_TAG or UI.LOST_TAG),
+                    CW - 104, { "SkaldBody", "SkaldControl", "SkaldSmall" })
                 row:Show()
             else
                 row:Hide()
             end
         end
     end
+    panel.fieldRows, panel.recentRows, panel.recentHead = fieldRows, recentRows, recentHead
     return Refresh
 end
 
@@ -1275,8 +1258,10 @@ local function PageKit(panel, rightTitle)
     local head = SkaldAPI.C_HEAD or { 0.43, 0.12, 0.10 }
     local muted = SkaldAPI.C_MUTED or { 0.42, 0.29, 0.17 }
     local tex = "Interface\\AddOns\\Skald\\Textures\\skald2\\"
-    SkaldAPI.PageHeading(panel, UI.TITLE, 0, PAGE_TEXT.PVP)
+    local leftHeading = SkaldAPI.PageHeading(panel, UI.TITLE, 0, PAGE_TEXT.PVP)
+    panel.leftHeading = leftHeading
     local rightHeading = SkaldAPI.PageHeading(panel, rightTitle, rx, PAGE_TEXT.PVP)
+    panel.rightHeading = rightHeading
     local function Text(x, y, width, text, font, color, align)
         local f = panel:CreateFontString(nil, "OVERLAY", font or "SkaldBody")
         f:SetPoint("TOPLEFT", x, y)
@@ -1406,7 +1391,7 @@ local function BuildWorld(panel, sheet, redraw, goRivals)
         local populated = #data.rows > 0
         for _, region in ipairs(summaryRegions) do region:SetShown(populated) end
         for _, region in ipairs(emptyRegions) do region:SetShown(not populated) end
-        rightHeading:SetText(populated and CH.LANDS or CH.FIRST_MARKS)
+        rightHeading:SetHeading(populated and CH.LANDS or CH.FIRST_MARKS, PAGE_TEXT.PVP)
         local hasHistory = not populated and hk ~= nil and hk > 0
         remembered:SetShown(hasHistory)
         rememberedLabel:SetShown(hasHistory)
@@ -1434,8 +1419,7 @@ local function BuildRivals(panel, sheet, goWorld)
     local won = Text(cw / 2, -322, cw / 2, "", "SkaldHead", head)
     local pendingLabel = Text(0, -354, cw / 2, RV.PENDING, "SkaldSmall", muted)
     local wonLabel = Text(cw / 2, -354, cw / 2, RV.WON, "SkaldSmall", muted)
-    local empty = Text(rx + 28, -156, cw - 56, RV.EMPTY, "SkaldSaga", nil, "LEFT")
-    empty:SetHeight(150)
+    local empty = SkaldAPI.EmptyState(panel, rx, CH.UNWRITTEN, RV.EMPTY, { y = 104 })
     panel.worldLink = PageLink(panel, RV.BACK, rx, -414, goWorld)
     local rows = {}
     for i = 1, R.ROWS do
@@ -1499,13 +1483,10 @@ local function BuildRivals(panel, sheet, goWorld)
 end
 
 local function BuildArena(panel)
-    local cw, rx, Text, Art, head, muted = PageKit(panel, CH.ARENA_BOOK)
-    Text(0, -80, cw, CH.ARENA, "SkaldBody", head)
+    local cw, rx, Text, Art, _, muted = PageKit(panel, CH.ARENA_BOOK)
     Art("pvp_title_seal", (cw - 160) / 2, -128, 160, 160, 0.65)
     Text(30, -312, cw - 60, CH.ARENA_STORY, "SkaldBody", muted)
-    Text(rx + 25, -150, cw - 50, CH.ARENA_EMPTY, "SkaldBody", head)
-    local hint = Text(rx + 30, -220, cw - 60, CH.ARENA_HINT, "SkaldBody", muted)
-    hint:SetHeight(135)
+    panel.emptyState = SkaldAPI.EmptyState(panel, rx, CH.ARENA_EMPTY, CH.ARENA_HINT, { y = 104 })
     return function() end
 end
 
@@ -1547,12 +1528,12 @@ local function BuildTab(panel)
         local chapter = i
         local b = CreateFrame("Button", nil, panel)
         b:SetSize(widths[i], 26)
-        b:SetPoint("TOPLEFT", left, -42)
+        b:SetPoint("TOPLEFT", left, -58)
         b.text = b:CreateFontString(nil, "OVERLAY", "SkaldSmall")
         b.text:SetPoint("CENTER")
         b.text:SetWidth(widths[i] - 4)
         b.text:SetWordWrap(false)
-        b.text:SetText(label)
+        SkaldAPI.FitLabel(b.text, label, widths[i] - 12)
         b.mark = b:CreateTexture(nil, "ARTWORK")
         b.mark:SetPoint("BOTTOMLEFT", 9, 0)
         b.mark:SetPoint("BOTTOMRIGHT", -9, 0)

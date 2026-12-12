@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.1
+
+- **Empty pages invite instead of staying blank**: an empty diary, a search with no results, a Chronicle with no expedition yet and the Arena each open with a title and a line saying what to do next
+- **The Guild Chronicle reads better**: long memories and long boss lists scroll inside their own section, each signature stays right under its words, facing chapters open on the same line, a chapter alone gets a larger sketch, and the review always belongs to the chapter on the page
+- **One heading for every page**: the same title, caption and flourish everywhere, with long translated titles fitted without shrinking the next one
+- The Index card and the day summaries read as a table (labels left, values in their own column); the Bard's page is rearranged so the hearth, song, buttons and volume no longer crowd each other, and it says plainly when the game's music is off
+- Goals, the map tab and the PvP tab fit long names and descriptions in every language; the second page of battlegrounds no longer keeps rows from the first
+- Seen only in the simulation so far: please report what looks wrong
+
 ## 1.3.0
 
 - **The Guild Chronicle is a real book now.** With a guild, the Chronicle tab shows the chapters your guild shared: the map of the dungeon, the bosses, how many accounts keep it, and the memories written by each author. Sharing is on by default (it only listens and shows the book; nothing is sent until you press Share); `/skald chronicle share off` turns it off and is remembered

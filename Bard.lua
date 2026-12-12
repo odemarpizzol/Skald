@@ -372,8 +372,8 @@ local function BuildTab(panel)
     end
     local orderWidth = orderItems.sequential.width + 26 + orderItems.shuffle.width
     local orderX = RIGHT_X + (CW - orderWidth) / 2
-    orderItems.sequential:SetPoint("TOPLEFT", orderX, -368)
-    orderItems.shuffle:SetPoint("TOPLEFT", orderX + orderItems.sequential.width + 26, -368)
+    orderItems.sequential:SetPoint("TOPLEFT", orderX, -346)
+    orderItems.shuffle:SetPoint("TOPLEFT", orderX + orderItems.sequential.width + 26, -346)
     panel.orderItems = orderItems   -- for the tests
 
     -- the right page: the state, the hearth, the song, the clock, the buttons, the volume
@@ -383,12 +383,12 @@ local function BuildTab(panel)
     state:SetJustifyH("CENTER")
     ns.ThemeText(state, muted[1], muted[2], muted[3])
     local hearth = panel:CreateTexture(nil, "ARTWORK")
-    hearth:SetSize(316, 158)
-    hearth:SetPoint("TOPLEFT", RIGHT_X + (CW - 316) / 2, -64)
+    hearth:SetSize(260, 130)
+    hearth:SetPoint("TOPLEFT", RIGHT_X + (CW - 260) / 2, -78)
     hearth:SetTexture(TEX .. "bard_hearth")
     local song = panel:CreateFontString(nil, "OVERLAY", "SkaldHead2")
-    song:SetPoint("TOPLEFT", RIGHT_X, -229)
-    song:SetSize(CW, 28)
+    song:SetPoint("TOPLEFT", RIGHT_X, -214)
+    song:SetSize(CW, 24)
     song:SetWordWrap(false)
     song:SetJustifyH("CENTER")
     ns.ThemeText(song, head[1], head[2], head[3])
@@ -404,16 +404,16 @@ local function BuildTab(panel)
         end
     end
     local clock = panel:CreateFontString(nil, "OVERLAY", "SkaldBody")
-    clock:SetPoint("TOPLEFT", RIGHT_X, -261)
+    clock:SetPoint("TOPLEFT", RIGHT_X, -246)
     clock:SetWidth(CW)
     clock:SetJustifyH("CENTER")
     ns.ThemeText(clock, body[1], body[2], body[3])
     local off = panel:CreateFontString(nil, "OVERLAY", "SkaldSmall")
-    off:SetPoint("TOPLEFT", RIGHT_X + 10, -76)
-    off:SetSize(CW - 20, 100)
+    off:SetPoint("TOPLEFT", RIGHT_X + 10, -242)
+    off:SetSize(CW - 20, 36)
     off:SetJustifyH("CENTER")
     off:SetJustifyV("MIDDLE")
-    ns.ThemeText(off, head[1], head[2], head[3])
+    ns.ThemeText(off, muted[1], muted[2], muted[3])
 
     local function Disc(size, x, y, tip, onClick)
         local b = CreateFrame("Button", nil, panel)
@@ -433,9 +433,9 @@ local function BuildTab(panel)
         return b
     end
     local MID = CW / 2
-    local prev = Disc(39, MID - 113, -298.5, L.BARD_TIP_PREV, function() Bard.Step(-1); if refresh then refresh() end end)
+    local prev = Disc(39, MID - 113, -290.5, L.BARD_TIP_PREV, function() Bard.Step(-1); if refresh then refresh() end end)
     prev.tex:SetTexture(TEX .. "bard_prev")
-    local main = Disc(60, MID - 30, -288, function() return Bard.playing and L.BARD_TIP_STOP or L.BARD_TIP_PLAY end, function()
+    local main = Disc(56, MID - 28, -282, function() return Bard.playing and L.BARD_TIP_STOP or L.BARD_TIP_PLAY end, function()
         if Bard.playing then Bard.Stop()
         else
             local from = Bard.last
@@ -444,31 +444,31 @@ local function BuildTab(panel)
         end
         if refresh then refresh() end
     end)
-    local nextB = Disc(39, MID + 74, -298.5, L.BARD_TIP_NEXT, function() Bard.Step(1); if refresh then refresh() end end)
+    local nextB = Disc(39, MID + 74, -290.5, L.BARD_TIP_NEXT, function() Bard.Step(1); if refresh then refresh() end end)
     nextB.tex:SetTexture(TEX .. "bard_next")
 
     -- the volume: the speaker, a brass bar and a knob; a click or a drag on the bar sets it
     local volLabel = panel:CreateFontString(nil, "OVERLAY", "SkaldSmall")
     local BAR_W = CW - 112
     local BAR_X = RIGHT_X + (CW - BAR_W) / 2
-    volLabel:SetPoint("TOPLEFT", BAR_X, -367)
+    volLabel:SetPoint("TOPLEFT", BAR_X, -376)
     volLabel:SetWidth(BAR_W)
     volLabel:SetJustifyH("LEFT")
     ns.ThemeText(volLabel, muted[1], muted[2], muted[3])
     volLabel:SetText(L.BARD_GAME_VOLUME)
     local volValue = panel:CreateFontString(nil, "OVERLAY", "SkaldSmall")
-    volValue:SetPoint("TOPLEFT", BAR_X, -367)
+    volValue:SetPoint("TOPLEFT", BAR_X, -376)
     volValue:SetWidth(BAR_W)
     volValue:SetJustifyH("RIGHT")
     ns.ThemeText(volValue, muted[1], muted[2], muted[3])
     local speaker = panel:CreateTexture(nil, "ARTWORK")
     speaker:SetSize(21, 21)
-    speaker:SetPoint("TOPLEFT", BAR_X - 28, -387)
+    speaker:SetPoint("TOPLEFT", BAR_X - 28, -392)
     speaker:SetTexture(TEX .. "bard_speaker")
     ns.ThemeTint(speaker, "metal")
     local bar = CreateFrame("Frame", nil, panel)
     bar:SetSize(BAR_W, 10)
-    bar:SetPoint("TOPLEFT", BAR_X, -393)
+    bar:SetPoint("TOPLEFT", BAR_X, -399)
     bar:EnableMouse(true)
     bar.frame = bar:CreateTexture(nil, "ARTWORK")
     bar.frame:SetSize(BAR_W * 512 / 434, 10)
@@ -688,7 +688,10 @@ local function BuildTab(panel)
     local function Animate()
         local musicOn = Bard.MusicOn()
         off:SetText(musicOn and "" or L.BARD_MUSIC_OFF)
-        hearth:SetShown(musicOn)
+        hearth:Show()
+        ns.ThemeAlpha(hearth, musicOn and 1 or 0.6, musicOn and 0.85 or 0.5)
+        off:SetShown(not musicOn)
+        clock:SetShown(musicOn)
         local on = Bard.playing ~= nil
         local closed = SkaldAPI.IsBookOpen and not SkaldAPI.IsBookOpen()
         local deadline = rawget(mini, "previewUntil")
@@ -712,7 +715,7 @@ local function BuildTab(panel)
     -- the look of the notice shown with the book shut: a step back, the name (a click goes on), a step forward
     local HUD_ORDER = { "bar", "scroll", "wood", "medal" }
     local caption = panel:CreateFontString(nil, "OVERLAY", "SkaldSmall")
-    caption:SetPoint("TOPLEFT", RIGHT_X + 44, -417)
+    caption:SetPoint("TOPLEFT", RIGHT_X + 44, -420)
     caption:SetSize(86, 20)
     caption:SetJustifyH("RIGHT")
     ns.ThemeText(caption, muted[1], muted[2], muted[3])
@@ -720,7 +723,7 @@ local function BuildTab(panel)
     local function HudChoice(text, x, width)
         local button = CreateFrame("Button", nil, panel)
         button:SetSize(width, 20)
-        button:SetPoint("TOPLEFT", RIGHT_X + x, -417)
+        button:SetPoint("TOPLEFT", RIGHT_X + x, -420)
         button.text = button:CreateFontString(nil, "OVERLAY", "SkaldSmall")
         button.text:SetAllPoints()
         button.text:SetJustifyH("CENTER")
@@ -812,6 +815,7 @@ local function BuildTab(panel)
     end
     panel.rows, panel.state, panel.song, panel.clock, panel.mainButton = rows, state, song, clock, main   -- for the tests
     panel.prevButton, panel.nextButton, panel.off, panel.Refresh = prev, nextB, off, refresh
+    panel.hearth, panel.volumeLabel, panel.volumeValue = hearth, volLabel, volValue
     panel:HookScript("OnShow", refresh)
     refresh()
     -- the corners of the book turn the pages of the list

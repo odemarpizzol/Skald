@@ -982,7 +982,7 @@ end
 -- The UI measures chapters with the live fonts before pagination. Callers without a window use a cautious
 -- estimate. Keep at most two chapters per page, with the Prologue and Epilogue on their own pages.
 local PAGE_HEIGHT = 415          -- the room of a page (440) less a margin
-local TITLE_HEIGHT, SLOT_GAP = 63, 44
+local TITLE_HEIGHT, SLOT_GAP = SkaldAPI.PageStyle.contentY, 44
 -- Which chapters have an ink sketch (the camp takes the banner of the character's faction). The sketch has a column
 -- of its own at the right of the text: the text never runs over it, and the chapter is at least as tall as it.
 local SKETCH = { prologue = "camp", road = "walker", stories = "scroll", war = "war", falls = "falls", company = "company", marks = "seals" }
@@ -1112,6 +1112,7 @@ end
 -- Two lines beside the drop cap, then the remaining text beside the sketch. Once the sketch
 -- ends, the body uses the whole page width. Nothing is split inside a highlighted expression.
 local function Compose(slot, c, width, fullWidth, artHeight)
+    local bodyTop = slot.bodyGap
     local first, others = c.text:match("^(.-)\n\n(.*)$")
     if not first then first, others = c.text, "" end
     local cap, rest = CapOf(first)
@@ -1136,7 +1137,7 @@ local function Compose(slot, c, width, fullWidth, artHeight)
         local capW = math.max(22, (okW and type(capWidth) == "number" and capWidth or 24) + 2)
         slot.lead:SetWidth(math.max(20, width - capW))
         slot.lead:ClearAllPoints()
-        slot.lead:SetPoint("TOPLEFT", slot.title, "BOTTOMLEFT", capW, -32)
+        slot.lead:SetPoint("TOPLEFT", slot.title, "BOTTOMLEFT", capW, -bodyTop)
         local twoLines = TextHeight(slot.lead, "X\nX")
         rest = rest:gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "")
         local lead, remainder = TextCut(slot.lead, rest, twoLines, c.marks)
@@ -1155,7 +1156,7 @@ local function Compose(slot, c, width, fullWidth, artHeight)
         local beside, tail, paragraph = TextCut(slot.middle, bodyText, artHeight - used, c.marks)
         local middleH = beside == "" and 0 or TextHeight(slot.middle, beside, c.marks)
         slot.middle:ClearAllPoints()
-        slot.middle:SetPoint("TOPLEFT", slot.title, "BOTTOMLEFT", 0, -(32 + used))
+        slot.middle:SetPoint("TOPLEFT", slot.title, "BOTTOMLEFT", 0, -(bodyTop + used))
         slot.middle:SetHeight(math.max(1, middleH))
         if beside == "" then slot.middle:SetText("") end
         slot.middle:SetShown(beside ~= "")
@@ -1169,7 +1170,7 @@ local function Compose(slot, c, width, fullWidth, artHeight)
     end
     slot.body:SetWidth(fullWidth or width)
     slot.body:ClearAllPoints()
-    slot.body:SetPoint("TOPLEFT", slot.title, "BOTTOMLEFT", 0, -(32 + used))
+    slot.body:SetPoint("TOPLEFT", slot.title, "BOTTOMLEFT", 0, -(bodyTop + used))
     local bodyH = bodyText == "" and 0 or TextHeight(slot.body, bodyText, c.marks)
     if bodyText == "" then slot.body:SetText("") end
     slot.body:SetHeight(math.max(bodyH, 1))
@@ -1184,31 +1185,29 @@ local function BuildSagaTab(panel)
         local side = { slots = {}, x = x }
         for n = 1, 3 do
             local slot = {}
-            slot.title = panel:CreateFontString(nil, "OVERLAY", "SkaldHead2")
-            slot.title:SetWidth(CW)
-            slot.title:SetJustifyH("CENTER")
-            ns.ThemeText(slot.title, SkaldAPI.C_HEAD[1], SkaldAPI.C_HEAD[2], SkaldAPI.C_HEAD[3])
-            -- the flourish under the title (its picture has a clear margin: 422 of 512 across)
-            slot.rule = panel:CreateTexture(nil, "ARTWORK")
-            slot.rule:SetSize(130, 8)
-            slot.rule:SetPoint("TOP", slot.title, "BOTTOM", 0, -19)
-            slot.rule:SetTexture("Interface\\AddOns\\Skald\\Textures\\skald2\\rule")
-            slot.rule:SetTexCoord(0, 160 / 256, 0, 14 / 16)
-            ns.ThemeTint(slot.rule, "ornament")
+            slot.bodyGap = n == 1 and (SkaldAPI.PageStyle.contentY - SkaldAPI.PageStyle.titleH) or 32
             if n == 1 then
-                slot.subtitle = panel:CreateFontString(nil, "OVERLAY", "SkaldItalic")
-                slot.subtitle:SetPoint("TOP", slot.title, "BOTTOM", 0, -3)
-                slot.subtitle:SetSize(CW, 14)
-                slot.subtitle:SetJustifyH("CENTER")
-                slot.subtitle:SetText((ns.LOCALES[ns.LocaleKey()] or ns.LOCALES.enUS).EDITORIAL.READ)
-                ns.ThemeText(slot.subtitle, SkaldAPI.C_MUTED[1], SkaldAPI.C_MUTED[2], SkaldAPI.C_MUTED[3])
+                slot.title = SkaldAPI.PageHeading(panel, "", x)
+                slot.subtitle, slot.rule = slot.title.subtitle, slot.title.rule
+            else
+                -- A second chapter is a section within the page, below its common opening heading.
+                slot.title = panel:CreateFontString(nil, "OVERLAY", "SkaldHead2")
+                slot.title:SetWidth(CW)
+                slot.title:SetJustifyH("CENTER")
+                ns.ThemeText(slot.title, SkaldAPI.C_HEAD[1], SkaldAPI.C_HEAD[2], SkaldAPI.C_HEAD[3])
+                slot.rule = panel:CreateTexture(nil, "ARTWORK")
+                slot.rule:SetSize(130, 8)
+                slot.rule:SetPoint("TOP", slot.title, "BOTTOM", 0, -19)
+                slot.rule:SetTexture("Interface\\AddOns\\Skald\\Textures\\skald2\\rule")
+                slot.rule:SetTexCoord(0, 160 / 256, 0, 14 / 16)
+                ns.ThemeTint(slot.rule, "ornament")
             end
             slot.capShadow = panel:CreateFontString(nil, "OVERLAY", "SkaldDrop")
             ns.ThemeText(slot.capShadow, 0.89, 0.69, 0.31, 1, { 0.10, 0.08, 0.05 })
-            slot.capShadow:SetPoint("TOPLEFT", slot.title, "BOTTOMLEFT", 1, -34)
+            slot.capShadow:SetPoint("TOPLEFT", slot.title, "BOTTOMLEFT", 1, -(slot.bodyGap + 2))
             slot.cap = panel:CreateFontString(nil, "OVERLAY", "SkaldDrop")
             ns.ThemeText(slot.cap, 0.43, 0.118, 0.102)
-            slot.cap:SetPoint("TOPLEFT", slot.title, "BOTTOMLEFT", 0, -32)
+            slot.cap:SetPoint("TOPLEFT", slot.title, "BOTTOMLEFT", 0, -slot.bodyGap)
             slot.lead = panel:CreateFontString(nil, "OVERLAY", "SkaldSaga")
             slot.lead:SetJustifyH("LEFT")
             slot.lead:SetJustifyV("TOP")
@@ -1222,7 +1221,7 @@ local function BuildSagaTab(panel)
             slot.body:SetSpacing(6)
             slot.body:SetWordWrap(true)
             ns.ThemeText(slot.body, SkaldAPI.C_BODY[1], SkaldAPI.C_BODY[2], SkaldAPI.C_BODY[3])
-            slot.body:SetPoint("TOPLEFT", slot.title, "BOTTOMLEFT", 0, -32)
+            slot.body:SetPoint("TOPLEFT", slot.title, "BOTTOMLEFT", 0, -slot.bodyGap)
             slot.middle = panel:CreateFontString(nil, "OVERLAY", "SkaldSaga")
             slot.middle:SetJustifyH("LEFT")
             slot.middle:SetJustifyV("TOP")
@@ -1233,7 +1232,7 @@ local function BuildSagaTab(panel)
             -- a faded ink sketch in a column of its own at the right of the text, as if drawn on the page
             slot.art = panel:CreateTexture(nil, "BACKGROUND")
             slot.art:SetSize(ART_W, ART_H)
-            slot.art:SetPoint("TOPRIGHT", slot.title, "BOTTOMRIGHT", 0, -26)
+            slot.art:SetPoint("TOPRIGHT", slot.title, "BOTTOMRIGHT", 0, -(slot.bodyGap - 6))
             slot.art:SetAlpha(0.8)
             slot.art:Hide()
             if n == 1 then slot.title:SetPoint("TOPLEFT", x, 0)
@@ -1265,18 +1264,12 @@ local function BuildSagaTab(panel)
             local closing = false
             for _, c in ipairs(page) do if c.key == "epilogue" then closing = true end end
             side.epilogue:SetShown(closing)
-            -- a chapter alone on its page (not the Epilogue) stands in the middle of it, and its sketch is drawn larger
+            -- A chapter alone has room for a larger sketch below the text.
             local alone = #page == 1 and page[1].key ~= "epilogue"
             local stackedArt = alone and SKETCH[page[1].key] ~= nil   -- a chapter alone with a sketch: the text above, the picture large below it, as the Epilogue
-            local top = 0
-            if stackedArt then
-                top = 0   -- level with the title of the facing page (it stood 10 px lower: seen 2026-12-05)
-            elseif alone then
-                local okH, h = pcall(ChapterHeight, page[1], fontSize, CW)
-                if okH and type(h) == "number" then top = -math.max(0, math.floor((PAGE_HEIGHT - h) / 2 - 10)) end
-            end
+            -- Facing pages open on the same line, including chapters without a sketch.
             side.slots[1].title:ClearAllPoints()
-            side.slots[1].title:SetPoint("TOPLEFT", side.x, top)
+            side.slots[1].title:SetPoint("TOPLEFT", side.x, 0)
             for n, slot in ipairs(side.slots) do
                 local c = page[n]
                 if n > 1 then
@@ -1292,7 +1285,10 @@ local function BuildSagaTab(panel)
                 if slot.subtitle then slot.subtitle:SetShown(c ~= nil) end
                 slot.body:SetShown(c ~= nil)
                 if not c then slot.cap:Hide(); slot.capShadow:Hide(); slot.lead:Hide(); slot.middle:Hide() end
-                if c then slot.title:SetText(c.title) end
+                if c then
+                    if n == 1 then slot.title:SetHeading(c.title, (ns.LOCALES[ns.LocaleKey()] or ns.LOCALES.enUS).EDITORIAL.READ)
+                    else slot.title:SetText(c.title) end
+                end
                 local art = c and SKETCH[c.key]
                 if art == "camp" then
                     local okF, faction = pcall(UnitFactionGroup, "player")
@@ -1307,7 +1303,7 @@ local function BuildSagaTab(panel)
                     slot.art:SetPoint("TOP", slot.body, "BOTTOM", 0, -14)
                 else
                     slot.art:SetSize(ART_W * scale, ART_H * scale)
-                    slot.art:SetPoint("TOPRIGHT", slot.title, "BOTTOMRIGHT", 0, -26)
+                    slot.art:SetPoint("TOPRIGHT", slot.title, "BOTTOMRIGHT", 0, -(slot.bodyGap - 6))
                 end
                 slot.art:SetShown(art ~= nil)
                 -- the text takes the width left by the sketch, and the chapter is as tall as the taller of the two
@@ -1351,7 +1347,7 @@ local function BuildSagaTab(panel)
         heights = {}
         pages = ns.SagaPages(built, size, CW, function(c)
             local slot = sides[1].slots[1]
-            slot.title:SetText(c.title)
+            slot.title:SetHeading(c.title, (ns.LOCALES[ns.LocaleKey()] or ns.LOCALES.enUS).EDITORIAL.READ)
             local scale = ART_SCALE[c.key] or 1
             local besideArt = SKETCH[c.key] and c.key ~= "prologue"
             local okH, h = pcall(Compose, slot, c, besideArt and (CW - ART_W * scale - 8) or CW,
@@ -1376,7 +1372,7 @@ local function BuildSagaTab(panel)
             if ns.SpeechChanged then ns.SpeechChanged() end
         end)
         button:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", 0, -6)
-        ns.SpeechChanged = function() button.text:SetText(ns.Speaking() and UI.STOP or UI.LISTEN) end
+        ns.SpeechChanged = function() button:SetLabel(ns.Speaking() and UI.STOP or UI.LISTEN) end
     end
     local pager = {
         Turn = function(delta) spread = math.max(1, math.min(Spreads(), spread + delta)); Show() end,

@@ -427,6 +427,29 @@ function ZC.Kills(mapID)
     return kills and kills[mapID] or 0
 end
 
+-- The region and day summaries share a reading table: labels on the left, values in a
+-- reserved column on the right, and quiet rules beneath rows rather than floating leaders.
+local function StatLine(row, card, width, y, labelX, label, value, last)
+    local valueWidth, rightInset = 90, 8
+    row.label:ClearAllPoints()
+    row.label:SetPoint("TOPLEFT", card, "TOPLEFT", labelX, -y)
+    row.label:SetJustifyH("LEFT")
+    row.label:SetJustifyV("TOP")
+    row.label:SetHeight(22)
+    SkaldAPI.FitLabel(row.label, label, width - labelX - rightInset - valueWidth - 16,
+        { "SkaldBody", "SkaldControl", "SkaldSmall" })
+    row.value:ClearAllPoints()
+    row.value:SetPoint("TOPRIGHT", card, "TOPLEFT", width - rightInset, -y)
+    row.value:SetJustifyH("RIGHT")
+    row.value:SetJustifyV("TOP")
+    row.value:SetHeight(22)
+    SkaldAPI.FitLabel(row.value, value, valueWidth, { "SkaldBody", "SkaldControl", "SkaldSmall" })
+    row.leader:ClearAllPoints()
+    row.leader:SetPoint("TOPLEFT", card, "TOPLEFT", labelX, -(y + 26))
+    row.leader:SetWidth(width - labelX - rightInset)
+    row.leader:SetShown(not last)
+end
+
 -- The card: one frame the book places on a page. card:Set(mapID) fills it.
 function ZC.Build(parent, width)
     width = width or MAP_W
@@ -501,7 +524,7 @@ function ZC.Build(parent, width)
         row.value:SetJustifyH("RIGHT")
         ns.ThemeText(row.value, SkaldAPI.C_HEAD[1], SkaldAPI.C_HEAD[2], SkaldAPI.C_HEAD[3])
         row.leader = card:CreateTexture(nil, "ARTWORK")
-        ns.ThemeFill(row.leader, SkaldAPI.C_MUTED[1], SkaldAPI.C_MUTED[2], SkaldAPI.C_MUTED[3], 0.22)
+        ns.ThemeFill(row.leader, SkaldAPI.C_MUTED[1], SkaldAPI.C_MUTED[2], SkaldAPI.C_MUTED[3], 0.14)
         row.leader:SetHeight(1)
         card.rows[i] = row
     end
@@ -654,23 +677,12 @@ function ZC.Build(parent, width)
         local regions = ZC.Regions(mapID)
         local done, total = ZC.Quests(mapID)
         local values = {
-            regions = regions and tostring(regions) or "-",
+            regions = regions and tostring(regions) or "—",
             quests = total and (done .. " / " .. total) or tostring(done),
             kills = tostring(ZC.Kills(mapID)),
         }
-        for _, row in ipairs(card.rows) do
-            row.icon:ClearAllPoints()
-            row.icon:SetPoint("TOPLEFT", card, "TOPLEFT", 0, -y)
-            row.label:ClearAllPoints()
-            row.label:SetPoint("TOPLEFT", card, "TOPLEFT", 0, -(y + 7))
-            row.label:SetWidth(width - 100)
-            row.label:SetText(t[row.key:upper()])
-            row.value:ClearAllPoints()
-            row.value:SetPoint("TOPRIGHT", card, "TOPLEFT", width - 4, -(y + 7))
-            row.value:SetText(values[row.key])
-            row.leader:ClearAllPoints()
-            row.leader:SetPoint("BOTTOMLEFT", row.label, "BOTTOMRIGHT", 6, 3)
-            row.leader:SetPoint("BOTTOMRIGHT", row.value, "BOTTOMLEFT", -6, 3)
+        for i, row in ipairs(card.rows) do
+            StatLine(row, card, width, y + 7, 8, t[row.key:upper()], values[row.key], i == #card.rows)
             y = y + 32
         end
     end
@@ -720,57 +732,38 @@ end
 function DC.Build(parent, width)
     local card = CreateFrame("Frame", nil, parent)
     card:SetSize(width, 440)
-    local title = card:CreateFontString(nil, "OVERLAY", "SkaldHead2")
-    title:SetWidth(width)
-    title:SetJustifyH("CENTER")
-    title:SetPoint("TOP", card, "TOP", 0, 0)
-    ns.ThemeText(title, SkaldAPI.C_HEAD[1], SkaldAPI.C_HEAD[2], SkaldAPI.C_HEAD[3])
+    local title = SkaldAPI.PageHeading(card, "", 0, "", { width = width })
     card.title = title
-    local rule = card:CreateTexture(nil, "ARTWORK")
-    rule:SetSize(130, 11)
-    rule:SetPoint("TOP", title, "BOTTOM", 0, -6)
-    rule:SetTexture("Interface\\AddOns\\Skald\\Textures\\skald2\\rule")
-    rule:SetTexCoord(0, 160 / 256, 0, 14 / 16)
-    -- which day the numbers are of, in the muted ink under the rule
-    local sub = card:CreateFontString(nil, "OVERLAY", "SkaldBody")
-    sub:SetWidth(width)
-    sub:SetJustifyH("CENTER")
-    sub:SetPoint("TOP", rule, "BOTTOM", 0, -8)
-    ns.ThemeText(sub, SkaldAPI.C_MUTED[1], SkaldAPI.C_MUTED[2], SkaldAPI.C_MUTED[3])
-    card.sub = sub
+    card.sub, card.rule = title.subtitle, title.rule
     card.rows = {}
     local ROWS = { { "level", "ev_level" }, { "quests", "ev_quest" }, { "zones", "ev_zone" }, { "falls", "ev_death" },
         { "goals", "ev_goal" }, { "pages", "ev_milestone" } }
     for i, spec in ipairs(ROWS) do
-        local y = 76 + (i - 1) * 38
+        local y = SkaldAPI.PageStyle.contentY + (i - 1) * 38
         local row = { key = spec[1] }
         row.icon = card:CreateTexture(nil, "ARTWORK")
         row.icon:SetSize(30, 30)
         row.icon:SetPoint("TOPLEFT", card, "TOPLEFT", 0, -y)
         row.icon:SetTexture(TEX .. spec[2])
         row.label = card:CreateFontString(nil, "OVERLAY", "SkaldBody")
-        row.label:SetPoint("TOPLEFT", card, "TOPLEFT", 40, -(y + 7))
+        row.y = y + 7
         ns.ThemeText(row.label, SkaldAPI.C_BODY[1], SkaldAPI.C_BODY[2], SkaldAPI.C_BODY[3])
         row.value = card:CreateFontString(nil, "OVERLAY", "SkaldBody")
         row.value:SetPoint("TOPRIGHT", card, "TOPLEFT", width - 4, -(y + 7))
         row.value:SetJustifyH("RIGHT")
         ns.ThemeText(row.value, SkaldAPI.C_HEAD[1], SkaldAPI.C_HEAD[2], SkaldAPI.C_HEAD[3])
         row.leader = card:CreateTexture(nil, "ARTWORK")
-        ns.ThemeFill(row.leader, SkaldAPI.C_MUTED[1], SkaldAPI.C_MUTED[2], SkaldAPI.C_MUTED[3], 0.22)
+        ns.ThemeFill(row.leader, SkaldAPI.C_MUTED[1], SkaldAPI.C_MUTED[2], SkaldAPI.C_MUTED[3], 0.14)
         row.leader:SetHeight(1)
-        row.leader:SetPoint("BOTTOMLEFT", row.label, "BOTTOMRIGHT", 6, 3)
-        row.leader:SetPoint("BOTTOMRIGHT", row.value, "BOTTOMLEFT", -6, 3)
         card.rows[i] = row
     end
     function card:Set(day, reference)
         local loc = ns.LocaleKey()
         local t = DAY_TEXTS[loc] or DAY_TEXTS.enUS
         local n = DC.Count(day)
-        card.title:SetText(t.TITLE)
-        card.sub:SetText(reference or "")
-        for _, row in ipairs(card.rows) do
-            row.label:SetText(t[row.key:upper()])
-            row.value:SetText(tostring(n[row.key]))
+        card.title:SetHeading(t.TITLE, reference)
+        for i, row in ipairs(card.rows) do
+            StatLine(row, card, width, row.y, 40, t[row.key:upper()], tostring(n[row.key]), i == #card.rows)
         end
     end
     card:Hide()

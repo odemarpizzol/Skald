@@ -3479,7 +3479,7 @@ RES = (newPages == 0 and quiet and not g.quests3000 and not g.days7 and f.days >
   and ns.GoalTitle(2300) ~= ns.GoalTitle(750)) and "ok" or ("newPages=" .. newPages .. " quiet=" .. tostring(quiet) .. " days=" .. tostring(f.days))`,
 });
 
-run('shared footers: only Journeys and Saga show Arabic folios and laurels, in both paper themes', {
+run('shared footers: Journeys, Saga, PvP and Chronicle show Arabic folios and laurels, in both paper themes', {
   body: `local cover=btn("Cover");cover._OnClick(cover)
 local win=_G.SkaldFrame
 win:Show()
@@ -3489,7 +3489,7 @@ local pos=left._pt
 local function check(section)
  win:ShowSection(section,true)
  assert(win.footers[1]==left and win.footers[2]==right,"footer rebuilt for "..section)
- local visible=section=="days" or section=="saga"
+ local visible=section=="days" or section=="saga" or section=="chronicle" or section=="pvp"
  assert(left:IsShown()==visible and right:IsShown()==visible,"wrong footer visibility in "..section)
  assert(left.number:GetText():match("^%d+$") and right.number:GetText():match("^%d+$"),"mixed numeral formats in "..section)
  assert(tonumber(right.number:GetText())==tonumber(left.number:GetText())+1,"folios are not consecutive in "..section)
@@ -6390,7 +6390,7 @@ assert(framePoint[1] == "TOP" and framePoint[3] == "TOP", "unsupported frame pla
 local frameRule = -mapPoint[5] - framePoint[5] + G.MAP_FRAME_EDGE * frame:GetHeight()
 assert(math.abs((crest.top + crest.bottom) / 2 - frameRule) <= 1, "crest is off the frame's lower rule")
 assert(math.abs((crest.left + crest.right) / 2 - mapPoint[4]) <= 1, "crest is off the map centre line")
-local title = bounds(text(UI.CHAPTER_HEADING))
+local title = bounds(text(UI.INSTANCE))
 assert(crest.bottom + 6 <= title.top or crest.right + 6 <= title.left or title.right + 6 <= crest.left,
   "chapter crest overlaps the title")
 local meta = bounds(text(date(UI.DATE_FORMAT, G.T0) .. " · " .. UI.INSTANCE))
@@ -7047,6 +7047,292 @@ assert(#SENT==0 and p.factsScroll:IsShown() and p.names:IsShown() and p.actions.
 SlashCmdList.SKALD("chronicle demo")
 assert(not p.emptyMemory.title:IsShown() and p.memories[1].note:IsShown(), "switching to demo kept the empty invitation")
 assert(not SkaldDB.errors or #SkaldDB.errors==0, "author memories logged an error")
+RES="ok"`,
+});
+
+run('shared footers: Chronicle contents, chapter clicks, corners and demo keep the current folio in sync', {
+  pre: LIVE_BOOK,
+  body: `SlashCmdList.SKALD("chronicle share on")
+local C = ns.ChronicleTab
+for i=1,2 do
+ local contribution = ns.Chronicle.Build({{kind="boss",arg="Boss "..i,enc=i,iid=36,t=NOW-i*86400}})
+ C.OnMessage("chron",contribution,"Friend Other","GUILD",tostring(90+i))
+end
+local win = _G.SkaldFrame
+win:Show(); win:ShowSection("chronicle",true)
+C.page=0; C.Refresh()
+local prev,nextB
+for _,f in ipairs(frames) do
+ if rawget(f,"cornerSide")=="l" then prev=f elseif rawget(f,"cornerSide")=="r" then nextB=f end
+end
+local function folio(left,total)
+ assert(win.footers[1]:IsShown() and win.footers[2]:IsShown(),"Chronicle lost its folios")
+ assert(win.footers[1].page==left and win.footers[2].page==left+1,"stale Chronicle folio")
+ assert(win.footers[1].total==total,"stale Chronicle page count")
+end
+folio(1,6)
+assert(not prev:IsEnabled() and nextB:IsEnabled(),"contents corners disagree")
+click(C.summary.chapters[2]); folio(5,6)
+assert(prev:IsEnabled() and not nextB:IsEnabled(),"last chapter corners disagree")
+click(prev); folio(3,6)
+click(prev); folio(1,6)
+ns.SetDarkMode(true); click(nextB); folio(3,6)
+SlashCmdList.SKALD("chronicle demo"); folio(1,2)
+assert(not prev:IsEnabled() and not nextB:IsEnabled(),"demo retained live corners")
+assert(#SENT==0,"reading the Chronicle sent a contribution")
+assert(not SkaldDB.errors or #SkaldDB.errors==0,"Chronicle logged a layout error")
+RES="ok"`,
+});
+
+run('Chronicle memories: long quotations keep every line, scroll within their section and reset for another chapter', {
+  pre: LIVE_BOOK,
+  body: `SlashCmdList.SKALD("chronicle share on")
+local C=ns.ChronicleTab
+for i=1,2 do
+ local c=ns.Chronicle.Build({{kind="boss",arg="Rhahk'Zor",enc=1,iid=36,t=NOW-600+i*10}}, {note=string.rep("A memory to keep. ",15)})
+ C.OnMessage("chron",c,"Companion "..i,"GUILD",tostring(200+i))
+end
+local old=ns.Chronicle.Build({{kind="boss",arg="Mutanus",enc=2,iid=43,t=NOW-86400}}, {note="A short memory."})
+C.OnMessage("chron",old,"Another Friend","GUILD","203")
+local p=C.panel
+for i,m in ipairs(p.memories) do
+ m.note.GetStringHeight=function(self) return #(self:GetText() or "")>50 and (112-i*14) or 14 end
+end
+local win=_G.SkaldFrame;win:Show();win:ShowSection("chronicle",true)
+C.page=1;C.Refresh()
+local saved=ns.Backup.Serialize(SkaldDB.chronicle)
+local box=p.memoryScroll
+assert(box:IsShown() and p.memoryThumb:IsShown(),"long accounts have no visible scroll affordance")
+for _,m in ipairs(p.memories) do assert(m.note:GetHeight()==m.note:GetStringHeight(),"quotation was clipped") end
+assert(p.memories[2].note._pt[3]<p.memories[1].author._pt[3]-16,"quotations overlap")
+local range=p.memoryChild:GetHeight()-box:GetHeight()
+box._OnMouseWheel(box,-999)
+assert(box:GetVerticalScroll()==range and range>0,"cannot reach the last signature")
+ns.SetDarkMode(true);C.Refresh()
+assert(box:GetVerticalScroll()==range,"theme refresh lost the reading position")
+C.page=2;C.Refresh()
+assert(box:GetVerticalScroll()==0 and not p.memoryThumb:IsShown(),"short chapter retained the previous scroll")
+box._OnMouseWheel(box,-999)
+assert(box:GetVerticalScroll()==0,"short account scrolled out of view")
+assert(ns.Backup.Serialize(SkaldDB.chronicle)==saved and #SENT==0,"reading changed or sent the guild book")
+assert(not SkaldDB.errors or #SkaldDB.errors==0,"scrolling logged an error")
+RES="ok"`,
+});
+
+run('layout review: Chronicle contents scroll past eight expeditions and chapters, open the right record and preserve the book', {
+  pre: LIVE_BOOK,
+  body: `SlashCmdList.SKALD("chronicle share on")
+local C=ns.ChronicleTab
+SkaldCharDB.entries={}
+for i=1,20 do
+ local e={kind="boss",arg="Boss "..i,enc=1,iid=36,t=NOW-i*86400}
+ table.insert(SkaldCharDB.entries,1,e)
+ C.OnMessage("chron",ns.Chronicle.Build({e}),"Friend Other","GUILD",tostring(300+i))
+end
+local saved=ns.Backup.Serialize(SkaldDB.chronicle)
+local win=_G.SkaldFrame;win:Show();win:ShowSection("chronicle",true)
+C.page=0;C.Refresh()
+local v=C.LiveView()
+assert(#v.chapterRows==20 and #v.expeditions==20,"contents silently dropped older adventures")
+local columns={C.summary.mineColumn,C.summary.chapterColumn}
+for _,col in ipairs(columns) do
+ col.area._OnMouseWheel(col.area,-999)
+ assert(col.area:GetVerticalScroll()>0 and col.area.thumb:IsShown(),"crowded contents cannot scroll")
+ assert(col.rows[8].meta:GetText():find(date(ns.LOCALES.enUS.CHRONICLE.DATE_FORMAT,NOW-20*86400),1,true),"last adventure is unreachable")
+end
+local offset=columns[2].area:GetVerticalScroll()
+ns.SetDarkMode(true)
+assert(columns[2].area:GetVerticalScroll()==offset,"theme change lost contents position")
+click(C.summary.chapters[8])
+assert(C.page==20 and win.footers[1].page==41,"chapter click opened a different adventure")
+C.page=0;C.Refresh();click(C.summary.mine[8])
+assert(C.selected==v.expeditions[20].key,"expedition click selected the wrong source")
+assert(ns.Backup.Serialize(SkaldDB.chronicle)==saved and #SENT==0,"browsing modified or sent the guild book")
+assert(not SkaldDB.errors or #SkaldDB.errors==0,"contents logged an error")
+RES="ok"`,
+});
+
+run('layout review: common buttons retain selection, disabled state and full labels through hover and theme changes', {
+  body: `local b=SkaldAPI.MakeButton(CreateFrame("Frame"),100,26,"A label")
+b.text.SetFontObject=function(self,font) self.testFont=font end
+b.text.GetStringWidth=function(self) return #(self:GetText() or "")*(self.testFont=="SkaldSmall" and 4 or 6) end
+b:SetActive(true);b:SetEnabled(false)
+local alpha=b:GetAlpha();b._OnEnter(b)
+assert(b.active and not b:IsEnabled() and b:GetAlpha()==alpha,"hover revived a disabled control")
+ns.SetDarkMode(true)
+assert(b.active and not b:IsEnabled() and b:GetAlpha()==alpha,"theme revived a disabled control")
+b:SetEnabled(true);b._OnEnter(b)
+assert(b:IsEnabled() and b:GetAlpha()==1,"dark hover reduced label contrast")
+b:SetLabel(string.rep("Long label ",20))
+assert(b.labelFits==false and b.text:GetText()==string.rep("Long label ",20),"long label lost its full wording")
+b:SetLabel("Short")
+assert(b.labelFits and b.text.testFont=="SkaldControl","short label kept reduced type")
+ns.SetDarkMode(false);b._OnLeave(b)
+assert(b.active and b:GetAlpha()==1,"leaving the control lost its state")
+RES="ok"`,
+});
+
+for (const locale of ['enUS','ptBR','frFR','esES','esMX','deDE']) run('layout review: empty diary, search and guild pages remain informative and clear when data appears: '+locale, {
+  pre: LIVE_BOOK+`\n__locale="${locale}"`,
+  body: `local L=ns.LOCALES[GetLocale()]
+SkaldCharDB.entries={};ns.layoutRev=(ns.layoutRev or 0)+1
+local saved=ns.Backup.Serialize(SkaldCharDB.entries)
+SkaldAPI.OpenSection("index")
+local win=_G.SkaldFrame
+assert(win.sides[1].emptyState:IsShown() and win.sides[1].emptyState.title:GetText()==L.EDITORIAL.DIARY_EMPTY_TITLE,"empty diary has no opening invitation")
+win:ShowSection("search",true)
+local p
+for _,frame in ipairs(frames) do if rawget(frame,"searchBox") then p=frame end end
+assert(p.emptyState:IsShown(),"initial search page is blank")
+p.searchBox:SetText("unmatched needle");p.searchBox._OnTextChanged(p.searchBox,true);runTimers()
+assert(p.emptyState:IsShown() and p.emptyState.title:GetText()==L.SEARCH_NONE,"empty results have no guidance")
+SlashCmdList.SKALD("chronicle share on")
+local C=ns.ChronicleTab;C.page=0;C.Refresh()
+assert(C.summary.mineColumn.empty:IsShown() and C.summary.chapterColumn.empty:IsShown(),"empty contents have no guidance")
+C.page=1;C.Refresh()
+assert(C.panel.chapterEmpty:IsShown() and C.panel.reviewEmpty:IsShown() and not C.panel.bossScroll:IsShown(),"empty chapter retained expedition decoration")
+assert(ns.Backup.Serialize(SkaldCharDB.entries)==saved and #SENT==0,"empty pages created or shared diary content")
+SkaldCharDB.entries={{kind="note",arg="unmatched needle | a memory",idx=1,t=NOW}}
+ns.layoutRev=(ns.layoutRev or 0)+1
+win:ShowSection("search",true)
+assert(not p.emptyState:IsShown() and p.rows[1]:IsShown(),"search invitation obscures real results")
+local tooltipLines={}
+GameTooltip.AddLine=function(_,text) tooltipLines[#tooltipLines+1]=text end
+p.rows[1]._OnEnter(p.rows[1])
+assert(tooltipLines[2]=="unmatched needle || a memory","search tooltip interpreted the player's punctuation as markup")
+assert(not SkaldDB.errors or #SkaldDB.errors==0,"empty-state navigation logged an error")
+RES="ok"`,
+});
+
+run('Chronicle chapter context: the review follows the chapter, drafts stay with their expedition and actions use the displayed source', {
+ pre: LIVE_BOOK,
+ body: `local C=ns.ChronicleTab
+local old={kind="boss",arg="Old guardian",enc=1,iid=36,t=NOW-3*86400,tries=1}
+local newer={kind="boss",arg="Recent guardian",enc=2,iid=43,t=NOW-120,tries=1}
+SkaldCharDB.entries={old,newer}
+SlashCmdList.SKALD("chronicle share on")
+local store=C.Book(true)
+for _,e in ipairs({old,newer}) do assert(ns.Chronicle.Add(store,"Friend Other",assert(ns.Chronicle.Build({e})))=="added") end
+local before=ns.Backup.Serialize(store)
+local p=C.panel
+local function openChapter(index)
+ C.selected=nil;C.page=index;C.Refresh()
+ return C.LiveView()
+end
+local v=openChapter(2)
+local oldKey=C.OwnKey(v.own)
+assert(v.own.iid==36 and v.bosses[1]=="Old guardian", "older chapter prepares the newest dungeon")
+assert(C.state.ownKey==oldKey and p.facts:GetText():find("Old guardian",1,true), "review does not match the displayed source")
+p.noteBox:SetText("Old expedition draft");p.noteBox._OnTextChanged(p.noteBox,true)
+v=openChapter(1)
+assert(v.own.iid==43 and p.noteBox:GetText()=="", "older draft crossed into another expedition")
+p.noteBox:SetText("Recent expedition draft");p.noteBox._OnTextChanged(p.noteBox,true)
+openChapter(2)
+assert(p.noteBox:GetText()=="Old expedition draft", "older draft was lost")
+assert(ns.Backup.Serialize(store)==before and #SENT==0, "reading wrote or sent a contribution")
+click(p.actions.share);drain()
+local shared
+for _,c in pairs(store.contribs) do if c.by=="Tester" then shared=c end end
+assert(shared and shared.iid==36 and shared.bosses[1].enc==1 and shared.note=="Old expedition draft", "Share sent a different expedition or its draft")
+assert(C.OwnState(oldKey)=="sent", "Share stamped the wrong expedition")
+openChapter(1)
+assert(p.noteBox:GetText()=="Recent expedition draft", "sharing another chapter lost the recent draft")
+local count=#SENT
+C.LiveAction("share","Stale source","36:1");drain()
+assert(#SENT==count, "an absent explicit source fell back to the newest expedition")
+assert(not SkaldDB.errors or #SkaldDB.errors==0, "chapter context logged an error")
+RES="ok"`,
+});
+
+run('Chronicle chapter context: an unshared personal expedition has a matching local preview and unrelated guild chapters have no personal review', {
+ pre: LIVE_BOOK,
+ body: `local C=ns.ChronicleTab
+local own={kind="boss",arg="My recent guardian",enc=2,iid=43,t=NOW-120,tries=1}
+SkaldCharDB.entries={own}
+SlashCmdList.SKALD("chronicle share on")
+local store=C.Book(true)
+assert(ns.Chronicle.Add(store,"Friend Other",assert(ns.Chronicle.Build({{kind="boss",enc=1,iid=36,t=NOW-86400}})))=="added")
+local before=ns.Backup.Serialize(store)
+C.selected=nil;C.page=1;C.Refresh()
+local v=C.LiveView()
+assert(not v.own and not C.panel.actions.share:IsShown(), "unrelated guild chapter offers the latest personal dungeon")
+C.selected=C.Expeditions()[1].key;C.page=1;C.Refresh();v=C.LiveView()
+assert(v.localPreview and v.own.iid==43 and v.bosses[1]=="My recent guardian", "personal preview uses an unrelated guild chapter")
+assert(v.map==ns.ZoneCard.INSTANCE_ART[43] and C.state.ownKey==C.selected, "personal preview has a different map or source")
+assert(C.panel.actions.share:IsShown() and C.panel.emptyMemory.write:IsShown(), "personal preview cannot be reviewed")
+assert(C.panel.emptyMemory.seal.texture._tex:match("dd_scroll$"), "empty memory uses an unrelated wax stamp")
+assert(ns.Backup.Serialize(store)==before and #SENT==0, "local preview changed or sent the shared book")
+RES="ok"`,
+});
+
+run('Bard layout: music-off keeps the illustration, separates the warning and preserves control spacing and audio settings', {
+ body: `SkaldAPI.OpenSection("bard")
+local p
+for _,f in ipairs(frames) do if rawget(f,"mainButton") then p=f end end
+assert(p,"missing Bard")
+local before=ns.Backup.Serialize(MUSIC.cvars)
+for _,dark in ipairs({false,true}) do
+ ns.SetDarkMode(dark)
+ for _,enabled in ipairs({"0","1"}) do
+  MUSIC.cvars.Sound_EnableMusic=enabled;p.Refresh();p.Animate()
+  assert(p.hearth:IsShown(), "music-off left an empty illustration area")
+  assert(p.off:IsShown()==(enabled=="0") and p.clock:IsShown()==(enabled=="1"), "warning and clock overlap")
+  assert(-p.hearth._pt[3]+p.hearth:GetHeight() < -p.song._pt[3], "illustration touches the song")
+  assert(-p.off._pt[3]+p.off:GetHeight() < -p.mainButton._pt[3], "warning touches transport")
+  for _,item in pairs(p.orderItems) do
+   assert(-p.mainButton._pt[3]+p.mainButton:GetHeight() < -item._pt[3], "transport touches playback order")
+   assert(-item._pt[3]+item:GetHeight() < -p.volumeLabel._pt[3], "order touches the volume label")
+  end
+  assert(-p.volumeBar._pt[3]+16 < -p.hudName._pt[3], "volume knob touches the closed-book setting")
+ end
+end
+assert(ns.Backup.Serialize(MUSIC.cvars)==before, "layout changed the audio settings")
+RES="ok"`,
+});
+
+for (const locale of ['enUS','ptBR','frFR','esES','esMX','deDE']) run('PvP layout: chapter navigation, empty guidance and common folios stay consistent in '+locale, {
+ pre: `__locale="${locale}"`,
+ body: `local P=ns.Pvp
+P.Command("on");SkaldAPI.OpenSection("pvp")
+local win=_G.SkaldFrame
+local p
+for _,f in ipairs(frames)do if rawget(f,"chapterButtons")then p=f end end
+assert(p,"missing PvP panel")
+local before=ns.Backup.Serialize(SkaldCharDB)
+local bg=p.subs[2]
+p.chapterButtons[2]._OnClick(p.chapterButtons[2])
+assert(bg.emptyState:IsShown() and bg.emptyFields:IsShown(),"empty battleground guidance missing")
+assert(bg.emptyState._pt[3]==bg.emptyFields._pt[3],"empty guidance is not aligned across pages")
+assert(bg.leftHeading.subtitle and bg.leftHeading.rule and bg.rightHeading.subtitle and bg.rightHeading.rule,"private heading layout remains")
+for _,b in ipairs(p.chapterButtons)do
+ assert(-b._pt[3]>=SkaldAPI.PageStyle.ruleY+SkaldAPI.PageStyle.ruleH+8,"chapter link overlaps the heading rule")
+ assert(-b._pt[3]+b:GetHeight()+12<=-bg.emptyState._pt[3],"chapter link touches empty guidance")
+end
+local function folio(first,total)
+ assert(win.footers[1]:IsShown() and win.footers[2]:IsShown(),"PvP folios hidden")
+ assert(win.footers[1].page==first and win.footers[2].page==first+1 and win.footers[1].total==total,"wrong PvP folio")
+end
+folio(5,8)
+p.pager.Turn(1);folio(7,8)
+assert(p.subs[3].emptyState.title:GetText()==ns.PVP_CHAPTER_TEXT[GetLocale()].ARENA_EMPTY,"arena availability lost")
+p.pager.Turn(-1);folio(5,8)
+p.chapterButtons[1]._OnClick(p.chapterButtons[1]);folio(1,8)
+p.subs[1].rivalLink._OnClick(p.subs[1].rivalLink);folio(3,8)
+assert(p.rivalPanel.empty:IsShown(),"empty rivals have no guidance")
+for _,dark in ipairs({true,false})do
+ ns.SetDarkMode(dark);folio(3,8)
+end
+assert(ns.Backup.Serialize(SkaldCharDB)==before,"navigation changed the diary")
+SkaldCharDB.stats.bgFields={}
+for i=1,8 do SkaldCharDB.stats.bgFields["n:Field "..i]={n="Field "..i,w=9-i,l=i}end
+local filled=ns.Backup.Serialize(SkaldCharDB)
+p.chapterButtons[2]._OnClick(p.chapterButtons[2]);folio(5,10)
+assert(not bg.emptyState:IsShown() and not bg.emptyFields:IsShown(),"empty guidance obscures populated fields")
+p.pager.Turn(1);folio(7,10)
+assert(bg.fieldRows[1].name:GetText()~="" and bg.fieldRows[3].name:GetText()=="","second field page retained stale rows")
+p.pager.Turn(1);folio(9,10)
+assert(ns.Backup.Serialize(SkaldCharDB)==filled,"field navigation changed match totals")
+assert(not SkaldDB.errors or #SkaldDB.errors==0,"PvP layout logged an error")
 RES="ok"`,
 });
 

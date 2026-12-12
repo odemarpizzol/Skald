@@ -1131,12 +1131,12 @@ local function BuildMapTab(panel)
     SkaldAPI.PageHeading(panel, UI.TAB, 0)
 
     -- A wax check box with its label; `glyph` (optional) is drawn between them.
-    local function Check(text, x, y, get, set, glyph)
+    local function Check(text, x, y, get, set, glyph, width)
         local cb = SkaldAPI.MakeCheck(panel, text, get, function(on)
             set(on)
             Refresh()
             SyncAll()
-        end, glyph and ("Interface\\AddOns\\Skald\\Textures\\ev_" .. glyph) or nil)
+        end, glyph and ("Interface\\AddOns\\Skald\\Textures\\ev_" .. glyph) or nil, nil, width)
         cb:SetPoint("TOPLEFT", x, y)
         syncs[#syncs + 1] = cb.Sync
     end
@@ -1258,7 +1258,7 @@ local function BuildMapTab(panel)
                 else
                     SkaldAtlasDB.kinds[kind] = false
                 end
-            end, kind)
+            end, kind, COL_W - 6)
     end
 
     -- Where another marker stands (a quest of the game or of another addon): fade, hide or stay.
@@ -1296,13 +1296,14 @@ local function BuildMapTab(panel)
     card:SetSize(354, 108)
     local fillT = card:CreateTexture(nil, "BACKGROUND")
     fillT:SetAllPoints()
-    fillT:SetColorTexture(0.80, 0.68, 0.45, 0.35)
+    ns.ThemeFill(fillT, 0.80, 0.68, 0.45, 0.35, "hover")
     for _, e in ipairs({ { "TOPLEFT", "TOPRIGHT", nil, 2 }, { "BOTTOMLEFT", "BOTTOMRIGHT", nil, 2 },
                          { "TOPLEFT", "BOTTOMLEFT", 2, nil }, { "TOPRIGHT", "BOTTOMRIGHT", 2, nil } }) do
         local edge = card:CreateTexture(nil, "BORDER")
         edge:SetPoint(e[1]); edge:SetPoint(e[2])
         if e[3] then edge:SetWidth(e[3]) else edge:SetHeight(e[4]) end
-        edge:SetColorTexture(0.55, 0.38, 0.16, 0.9)
+        ns.ThemeFill(edge, 0.55, 0.38, 0.16, 0.9)
+        ns.ThemeAlpha(edge, 1, 0.4)
     end
     SkaldAPI.SectionLabel(panel, UI.REGION, 4, -342)
     local function Line(y, font, color)
@@ -1310,11 +1311,12 @@ local function BuildMapTab(panel)
         fs:SetPoint("TOPLEFT", 4, y)
         fs:SetWidth(334)
         fs:SetJustifyH("LEFT")
+        fs:SetWordWrap(false)
         ns.ThemeText(fs, color[1], color[2], color[3])
         return fs
     end
     local regionName = Line(-362, "SkaldBody", head)
-    local fact1, fact2, fact3 = Line(-382, "SkaldBody", body), Line(-398, "SkaldBody", body), Line(-414, "SkaldBody", body)
+    local fact1, fact2, fact3 = Line(-382, "SkaldControl", body), Line(-398, "SkaldControl", body), Line(-414, "SkaldControl", body)
     local status = Line(-430, "SkaldSmall", muted)
     syncs[#syncs + 1] = function()
         local ok = pcall(function()
@@ -1359,6 +1361,8 @@ local function BuildMapTab(panel)
             else
                 status:SetText(string.format(UI.STATUS, shown, total))
             end
+            SkaldAPI.FitLabel(regionName, regionName:GetText(), 334, { "SkaldBody", "SkaldControl", "SkaldSmall" })
+            for _, fs in ipairs({ fact1, fact2, fact3 }) do SkaldAPI.FitLabel(fs, fs:GetText(), 334) end
         end)
         if not ok then
             regionName:SetText(""); fact1:SetText(""); fact2:SetText(""); fact3:SetText(""); status:SetText("")

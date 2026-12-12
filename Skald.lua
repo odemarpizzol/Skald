@@ -2309,6 +2309,8 @@ do
         Make("SkaldEntry", "EBGaramond.ttf", entry, entry - 2)   -- the text of the entries on the pages of a day
         Make("SkaldSaga", "EBGaramond.ttf", size + 3, size + 1)
         Make("SkaldItalic", "EBGaramond-Italic.ttf", size, size - 2)
+        Make("SkaldCaption", "EBGaramond-Italic.ttf", 13, 12)   -- fixed editorial caption, independent of paragraph size
+        Make("SkaldControl", "EBGaramond.ttf", 13, 12)
         Make("SkaldSmall", "EBGaramond.ttf", 11, 10)
         Make("SkaldTab", "EBGaramond.ttf", 15, 14)   -- the names on the tabs: a size up from the body, over a shadow, so they read on the wood
         Make("SkaldHead", "Cinzel.ttf", 22, 19)
@@ -2584,6 +2586,107 @@ K.INDEX_GAP = 12                         -- the space above a chapter that is no
 
 K.ROMAN = { "I", "II", "III", "IV", "V", "VI", "VII" }
 K.FOOTER = { width = 64, height = 32, bottom = 8, numberWidth = 44, artWidth = 56, artHeight = 28 }
+
+-- Every page opens with the same title, caption and flourish. Coordinates are relative to the
+-- reading column; the diary supplies its page inset, companion tabs already start at that inset.
+K.EDITORIAL = { titleH = 24, captionY = 25, captionH = 16, ruleY = 41, ruleW = 130, ruleH = 8, contentY = 66, controlH = 26 }
+K.FitLabel = function(fs, text, width, fonts)
+    fs:SetWidth(width)
+    fs:SetWordWrap(false)
+    fs:SetText(text or "")
+    for _, font in ipairs(fonts or { "SkaldControl", "SkaldSmall" }) do
+        fs:SetFontObject(font)
+        local measured = fs:GetStringWidth()
+        if type(measured) ~= "number" or measured <= width then return true end
+    end
+    return false
+end
+local function PageHeading(panel, text, x, subtitle, options)
+    local captions = L.EDITORIAL
+    if subtitle == nil then
+        if text == L.SEARCH_TAB or text == L.SEARCH_RESULTS then subtitle = captions.SEARCH
+        elseif text == L.BARD_LEFT or text == L.BARD_RIGHT then subtitle = captions.BARD
+        elseif text == L.TAB_PETS or text == L.PETS_ALL then subtitle = captions.PETS
+        elseif text == L.TAB_STYLE or text == L.TAB_OPTIONS or text == L.TAB_NOTICES or text == L.OPT_COVER or text == L.OPT_PAGE or text == L.TOAST_PLACE_HEAD then subtitle = captions.SETTINGS
+        elseif L.GOALS and text == L.GOALS.TAB then subtitle = captions.GOALS
+        else subtitle = captions.READ end
+    end
+    options = options or {}
+    local y, width = options.y or 0, options.width or K.CW
+    local style = K.EDITORIAL
+    local fs = panel:CreateFontString(nil, "OVERLAY", "SkaldHead")
+    fs:SetPoint("TOPLEFT", x, -y)
+    fs:SetSize(width, style.titleH)
+    fs:SetWordWrap(false)
+    fs:SetJustifyH("CENTER")
+    fs:SetJustifyV("TOP")
+    ns.ThemeText(fs, K.C_HEAD[1], K.C_HEAD[2], K.C_HEAD[3])
+    fs.subtitle = panel:CreateFontString(nil, "OVERLAY", "SkaldCaption")
+    fs.subtitle:SetPoint("TOPLEFT", fs, "TOPLEFT", 0, -style.captionY)
+    fs.subtitle:SetSize(width, style.captionH)
+    fs.subtitle:SetJustifyH("CENTER")
+    fs.subtitle:SetJustifyV("TOP")
+    fs.subtitle:SetWordWrap(false)
+    ns.ThemeText(fs.subtitle, K.C_MUTED[1], K.C_MUTED[2], K.C_MUTED[3])
+    local rule = panel:CreateTexture(nil, "ARTWORK")
+    rule:SetSize(style.ruleW, style.ruleH)
+    rule:SetPoint("TOP", fs, "TOP", 0, -style.ruleY)
+    rule:SetTexture(K.TEX .. "rule")
+    ns.ThemeTint(rule, "ornament")
+    rule:SetTexCoord(0, 160 / 256, 0, 14 / 16)
+    fs.rule = rule
+    -- Refit on each new page: a long translated title must not shrink the next short title.
+    function fs:SetHeading(title, caption)
+        self:SetText(title or "")
+        for _, font in ipairs({ "SkaldHead", "SkaldHead2", "SkaldSec" }) do
+            self:SetFontObject(font)
+            local measured = self:GetStringWidth()
+            if type(measured) ~= "number" or measured <= width then break end
+        end
+        self.subtitle:SetFontObject("SkaldCaption")
+        self.subtitle:SetText(caption or "")
+        local measured = self.subtitle:GetStringWidth()
+        if type(measured) == "number" and measured > width then self.subtitle:SetFontObject("SkaldSmall") end
+    end
+    fs:SetHeading(text, subtitle)
+    return fs
+end
+
+local function EmptyState(parent, x, title, message, options)
+    options = options or {}
+    local width = options.width or K.CW
+    local frame = CreateFrame("Frame", nil, parent)
+    frame:SetPoint("TOPLEFT", x, -(options.y or K.EDITORIAL.contentY))
+    frame:SetSize(width, 220)
+    frame.icon = frame:CreateTexture(nil, "ARTWORK")
+    frame.icon:SetPoint("TOP", 0, 0)
+    frame.icon:SetSize(44, 44)
+    frame.icon:SetTexture(options.icon or (K.TEX .. "dd_scroll"))
+    ns.ThemeAlpha(frame.icon, 0.8, 0.85)
+    frame.title = frame:CreateFontString(nil, "OVERLAY", "SkaldHead2")
+    frame.title:SetPoint("TOPLEFT", 0, -56)
+    frame.title:SetWidth(width)
+    frame.title:SetWordWrap(true)
+    frame.title:SetJustifyH("CENTER")
+    ns.ThemeText(frame.title, K.C_HEAD[1], K.C_HEAD[2], K.C_HEAD[3])
+    frame.body = frame:CreateFontString(nil, "OVERLAY", "SkaldBody")
+    frame.body:SetWidth(width)
+    frame.body:SetWordWrap(true)
+    frame.body:SetSpacing(2)
+    frame.body:SetJustifyH("CENTER")
+    ns.ThemeText(frame.body, K.C_MUTED[1], K.C_MUTED[2], K.C_MUTED[3])
+    function frame:SetMessage(heading, body)
+        self.title:SetText(heading or "")
+        self.title:SetHeight(0)
+        local h = self.title:GetStringHeight()
+        h = type(h) == "number" and math.max(18, h) or 18
+        self.body:ClearAllPoints()
+        self.body:SetPoint("TOPLEFT", 0, -(56 + h + 12))
+        self.body:SetText(body or "")
+    end
+    frame:SetMessage(title, message)
+    return frame
+end
 
 local function Hex(c)
     return ns.ThemeHex(c)
@@ -3280,21 +3383,13 @@ local function CreateWindow()
         footer:SetScript("OnLeave", function() GameTooltip:Hide() end)
         s.footer, s.num = footer, footer.number
 
-        s.sub = fr:CreateFontString(nil, "OVERLAY", "SkaldBody")
-        s.sub:SetWidth(K.CW)
-        s.sub:SetJustifyH("CENTER")
-        s.sub:SetJustifyV("TOP")
-        s.sub:Hide()
+        s.heading = PageHeading(fr, "", s.padL, "", { y = K.TOP_Y })
+        s.sub, s.rule = s.heading.subtitle, s.heading.rule
+        s.heading:Hide(); s.sub:Hide(); s.rule:Hide()
 
         s.cover = CreateFrame("Frame", nil, fr)
         s.cover:SetAllPoints()
         s.cover:Hide()
-        s.rule = fr:CreateTexture(nil, "ARTWORK", nil, 3)
-        s.rule:SetTexture(K.TEX .. "rule")
-        ns.ThemeTint(s.rule, "ornament")
-        s.rule:SetTexCoord(0, 160 / 256, 0, 14 / 16)
-        s.rule:SetSize(130, 11)
-        s.rule:Hide()
         s.line = fr:CreateTexture(nil, "ARTWORK", nil, 3)
         ns.ThemeFill(s.line, K.C_MUTED[1], K.C_MUTED[2], K.C_MUTED[3], 0.3)
         s.line:SetHeight(1)
@@ -3327,12 +3422,6 @@ local function CreateWindow()
         ApplyCornerStyle()
     end
     f:ApplyPaper()
-
-    local function Rule(s, y)
-        s.rule:ClearAllPoints()
-        s.rule:SetPoint("TOP", s.frame, "TOP", 0, -y)
-        s.rule:Show()
-    end
 
     local function SideText(s, n)
         local fs = s.texts[n]
@@ -3991,7 +4080,7 @@ local function CreateWindow()
         end
         -- the rows go page by page by their height: a chapter after the first row of a page has a gap above it
         local chunks, chunk, used = { {} }, 1, 0
-        local limit = K.PAGE_H - 74
+        local limit = K.PAGE_H - K.EDITORIAL.contentY
         for _, row in ipairs(rows) do
             local h = K.INDEX_ROW + ((row.chapter and used > 0) and K.INDEX_GAP or 0)
             if used + h > limit and used > 0 then
@@ -4059,7 +4148,7 @@ local function CreateWindow()
             end
 
             local page = { type = "day", day = day, blocks = {}, first = true }
-            local y = 66
+            local y = K.EDITORIAL.contentY
             pages[#pages + 1] = page
             -- the last block of the day leaves room for the quill and the doodles, else it goes to a page of its own
             local fullLimit = math.floor(K.PAGE_H * ns.DensityCfg().fill)
@@ -4076,7 +4165,7 @@ local function CreateWindow()
                 if y + block.h > limit and #page.blocks > 0 then
                     page = { type = "day", day = day, blocks = {}, first = false }
                     pages[#pages + 1] = page
-                    y = 66
+                    y = K.EDITORIAL.contentY
                 end
                 page.blocks[#page.blocks + 1] = block
                 if block.entry then entryPage[block.entry] = #pages
@@ -4132,7 +4221,9 @@ local function CreateWindow()
         if s.timeline then s.timeline:Hide() end
         s.timelineTop = nil
         if s.dayCard then s.dayCard:Hide() end
+        if s.emptyState then s.emptyState:Hide() end
         s.cover:Hide()
+        s.heading:Hide()
         s.sub:Hide()
         s.rule:Hide()
         s.line:Hide()
@@ -4174,7 +4265,7 @@ local function CreateWindow()
                 end
                 if s.dayCard then
                     s.dayCard:ClearAllPoints()
-                    s.dayCard:SetPoint("TOPLEFT", s.frame, "TOPLEFT", px, -(K.TOP_Y + 4))
+                    s.dayCard:SetPoint("TOPLEFT", s.frame, "TOPLEFT", px, -K.TOP_Y)
                     local okSet, err = pcall(s.dayCard.Set, s.dayCard, page.day, (DayTitle(page.day, page.day.number):gsub(":", " -", 1)))
                     if okSet then s.dayCard:Show() else ns.NoteError(err) end
                 end
@@ -4182,22 +4273,13 @@ local function CreateWindow()
             return
         end
 
-        local function Heading(text, y, font)
-            local head = SideText(s, 1)
-            head:ClearAllPoints()
-            head:SetPoint("TOPLEFT", px, -y)
-            head:SetFontObject(font or "SkaldHead")
-            head:SetJustifyH("CENTER")
-            ns.ThemeText(head, K.C_HEAD[1], K.C_HEAD[2], K.C_HEAD[3])
-            head:SetText(text)
-            local width = head:GetStringWidth()
-            if type(width) == "number" and width > K.CW then head:SetFontObject("SkaldSec") end
-            head:Show()
-            return head
+        local function Heading(text, subtitle)
+            s.heading:SetHeading(text, subtitle)
+            s.heading:Show(); s.sub:Show(); s.rule:Show()
         end
 
         if page.type == "index" then
-            local y = K.TOP_Y + 4
+            local y = K.TOP_Y + K.EDITORIAL.contentY
             if not page.first and #page.rows == 0 and ns.ZoneCard then
                 -- the contents ended on the left page: the right one tells about the land the diary last stood in
                 local inst = ns.ZoneCard.CurrentInstance and ns.ZoneCard.CurrentInstance()
@@ -4209,28 +4291,19 @@ local function CreateWindow()
                     end
                     if s.zoneCard then
                         s.zoneCard:ClearAllPoints()
-                        s.zoneCard:SetPoint("TOPLEFT", s.frame, "TOPLEFT", px, -(K.TOP_Y - 4))
+                        s.zoneCard:SetPoint("TOPLEFT", s.frame, "TOPLEFT", px, -K.TOP_Y)
                         local okSet, err = pcall(s.zoneCard.Set, s.zoneCard, mapID, inst)
                         if okSet then s.zoneCard:Show() else ns.NoteError(err) end
                     end
                 end
             end
             if page.first or #page.rows > 0 then
-                Heading(L.INDEX_TITLE, K.TOP_Y + 4)
-                s.sub:SetFontObject("SkaldItalic")
-                s.sub:ClearAllPoints(); s.sub:SetPoint("TOPLEFT", px, -(K.TOP_Y + 29))
-                ns.ThemeText(s.sub, K.C_MUTED[1], K.C_MUTED[2], K.C_MUTED[3])
-                s.sub:SetText(L.EDITORIAL.INDEX); s.sub:Show()
-                Rule(s, K.TOP_Y + 46)
-                y = K.TOP_Y + 74
+                Heading(L.INDEX_TITLE, L.EDITORIAL.INDEX)
+                y = K.TOP_Y + K.EDITORIAL.contentY
                 if #page.rows == 0 then
-                    local msg = SideText(s, 2)
-                    msg:ClearAllPoints()
-                    msg:SetPoint("TOPLEFT", px, -(y + 24))
-                    msg:SetJustifyH("CENTER")
-                    ns.ThemeText(msg, K.C_MUTED[1], K.C_MUTED[2], K.C_MUTED[3])
-                    msg:SetText(L.EMPTY)
-                    msg:Show()
+                    if not s.emptyState then s.emptyState = EmptyState(s.frame, px, L.EDITORIAL.DIARY_EMPTY_TITLE, L.EMPTY, { y = K.TOP_Y + K.EDITORIAL.contentY }) end
+                    s.emptyState:SetMessage(L.EDITORIAL.DIARY_EMPTY_TITLE, L.EMPTY)
+                    s.emptyState:Show()
                 end
             end
             for n, row in ipairs(page.rows) do
@@ -4272,31 +4345,15 @@ local function CreateWindow()
         local day = page.day
         local y
         if page.first then
-            Heading(DayTitle(day, day.number), K.TOP_Y, "SkaldHead2")
-            -- a land with a weather doodle of its own has it at the foot of the day, so the small sun stays out of the date line
+            -- The date and land use the same caption band as the guild context in the Chronicle.
             local weather = ns.WeatherOf(day.zmap)
-            local sub = s.sub
-            sub:ClearAllPoints()
-            sub:SetPoint("TOPLEFT", px, -(K.TOP_Y + 25))
-            sub:SetFontObject("SkaldItalic")
-            ns.ThemeText(sub, 1, 1, 1)
             local where = KnownZone(day.zone)
-            -- the small sun stays on a day whose land has no weather stamp of its own
-            local stamp = weather and "" or (string.format("|T%ssun:18:18:0:0:64:64:0:64:0:64|t", K.TEX) .. " ")
-            sub:SetText(string.format("%s%s%s%s|r", stamp, Hex(K.C_MUTED),
-                date(L.DAY_DATE, day.t), where and ("  -  " .. where) or ""))
-            sub:Show()
-            Rule(s, K.TOP_Y + 43)
-            y = 66
+            local stamp = weather and "" or (string.format("|T%ssun:16:16:0:0:64:64:0:64:0:64|t", K.TEX) .. " ")
+            Heading(DayTitle(day, day.number), stamp .. date(L.DAY_DATE, day.t) .. (where and ("  -  " .. where) or ""))
         else
-            Heading(string.format(L.CONTINUED, day.number), K.TOP_Y, "SkaldHead2")
-            s.sub:ClearAllPoints(); s.sub:SetPoint("TOPLEFT", px, -(K.TOP_Y + 25))
-            s.sub:SetFontObject("SkaldItalic")
-            ns.ThemeText(s.sub, K.C_MUTED[1], K.C_MUTED[2], K.C_MUTED[3])
-            s.sub:SetText(date(L.DAY_DATE, day.t)); s.sub:Show()
-            Rule(s, K.TOP_Y + 43)
-            y = 66
+            Heading(string.format(L.CONTINUED, day.number), date(L.DAY_DATE, day.t))
         end
+        y = K.EDITORIAL.contentY
         local n = 0
         for _, block in ipairs(page.blocks) do
             local top = K.TOP_Y + y
@@ -4609,7 +4666,7 @@ local function CreateWindow()
         local panel = panels[view]
         local pager = panel and panel.pager
         local section = panel and view or SectionOf(spread)
-        local showFolio = section == "days" or section == "saga"
+        local showFolio = section == "days" or section == "saga" or section == "chronicle" or section == "pvp"
         if panel then
             if pager then
                 local current = pager.Current and pager.Current() or 1
@@ -4963,9 +5020,21 @@ local function MakeFlatButton(parent, width, height, label, style)
     b:SetSize(width, height)
     b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8",
         edgeSize = (style == "gold" or style == "burn") and 2 or 1 })
-    b.text = b:CreateFontString(nil, "OVERLAY", "SkaldBody")
+    b.text = b:CreateFontString(nil, "OVERLAY", "SkaldControl")
     b.text:SetPoint("CENTER", 0, 0)
-    b.text:SetText(label)
+    b.hovered = false
+    function b:FitLabel()
+        local pad = (style == nil or style == "strap") and 24 or 12
+        self.labelFits = K.FitLabel(self.text, self.text:GetText(), math.max(12, self:GetWidth() - pad))
+    end
+    function b:SetLabel(text) self.text:SetText(text); self:FitLabel() end
+    b:SetLabel(label)
+    local setEnabled = b.SetEnabled
+    function b:UpdateState()
+        local disabled = not self:IsEnabled()
+        ns.ThemeAlpha(self, disabled and 0.45 or (self.hovered and 0.88 or 1), disabled and 0.45 or 1)
+    end
+    function b:SetEnabled(on) setEnabled(self, on); if not on then self.hovered = false end; self:UpdateState() end
     local fill, border, ink
     if style == "gold" then
         fill, border, ink = { 0.89, 0.72, 0.36 }, { 0.165, 0.10, 0.04 }, { 0.165, 0.10, 0.04 }
@@ -4992,6 +5061,7 @@ local function MakeFlatButton(parent, width, height, label, style)
     ns.ThemeAlpha(marker, 0, 1)
     function b:SetActive(active)
         self.active = active and true or false
+        self:FitLabel()
         marker:SetShown(self.active)
         if plated then
             if showStrap then
@@ -5019,8 +5089,16 @@ local function MakeFlatButton(parent, width, height, label, style)
     hover:SetAllPoints()
     ns.ThemeFill(hover, 1, 1, 1, 0.07, "hover")
     ns.ThemeAlpha(hover, 0, 1)
-    b:SetScript("OnEnter", function(self) ns.ThemeAlpha(self, 0.88, 1) end)
-    b:SetScript("OnLeave", function(self) ns.ThemeAlpha(self, 1, 1) end)
+    b:SetScript("OnEnter", function(self)
+        self.hovered = self:IsEnabled() and true or false
+        self:UpdateState()
+        if self.hovered and self.labelFits == false then
+            GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(self.text:GetText()); GameTooltip:Show()
+        end
+    end)
+    b:SetScript("OnLeave", function(self) self.hovered = false; self:UpdateState(); if self.labelFits == false then GameTooltip:Hide() end end)
+    b:SetScript("OnDisable", function(self) self.hovered = false; self:UpdateState() end)
+    b:SetScript("OnEnable", function(self) self:UpdateState() end)
     b:SetActive(false)
     return b
 end
@@ -5127,11 +5205,13 @@ local function MakeWaxCheck(parent, label, get, set, iconPath, swatch, width)
     hover:Hide()
     b:HookScript("OnEnter", function() hover:Show() end)
     b:HookScript("OnLeave", function() hover:Hide() end)
-    local fs = b:CreateFontString(nil, "OVERLAY", "SkaldBody")
+    local fs = b:CreateFontString(nil, "OVERLAY", "SkaldControl")
     b.caption = label
     fs:SetPoint("LEFT", anchor, "LEFT", textX, 0)
     ns.ThemeText(fs, K.C_BODY[1], K.C_BODY[2], K.C_BODY[3])
-    fs:SetText(label)
+    K.FitLabel(fs, label, math.max(12, (width or K.CW) - textX - 4))
+    fs:SetWordWrap(true)
+    b.label = fs
     function b.Sync()
         local on = get() and true or false
         if pinOn then
@@ -5157,45 +5237,6 @@ local function MakeWaxCheck(parent, label, get, set, iconPath, swatch, width)
     b.Sync()
     return b
 end
-
--- The shared utility header occupies y 0..49. Content starts at y 52 or lower.
-local function PageHeading(panel, text, x, subtitle)
-    local captions = L.EDITORIAL
-    if subtitle == nil then
-        if text == L.SEARCH_TAB or text == L.SEARCH_RESULTS then subtitle = captions.SEARCH
-        elseif text == L.BARD_LEFT or text == L.BARD_RIGHT then subtitle = captions.BARD
-        elseif text == L.TAB_PETS or text == L.PETS_ALL then subtitle = captions.PETS
-        elseif text == L.TAB_STYLE or text == L.TAB_OPTIONS or text == L.TAB_NOTICES or text == L.OPT_COVER or text == L.OPT_PAGE or text == L.TOAST_PLACE_HEAD then subtitle = captions.SETTINGS
-        elseif L.GOALS and text == L.GOALS.TAB then subtitle = captions.GOALS
-        else subtitle = captions.READ end
-    end
-    local fs = panel:CreateFontString(nil, "OVERLAY", "SkaldHead")
-    fs:SetPoint("TOPLEFT", x, 0)
-    fs:SetWidth(K.CW)
-    fs:SetHeight(24)
-    fs:SetWordWrap(false)
-    fs:SetJustifyH("CENTER")
-    ns.ThemeText(fs, K.C_HEAD[1], K.C_HEAD[2], K.C_HEAD[3])
-    fs:SetText(text)
-    local titleWidth = fs:GetStringWidth()
-    if type(titleWidth) == "number" and titleWidth > K.CW then fs:SetFontObject("SkaldHead2") end
-    fs.subtitle = panel:CreateFontString(nil, "OVERLAY", "SkaldItalic")
-    fs.subtitle:SetPoint("TOPLEFT", x, -25)
-    fs.subtitle:SetSize(K.CW, 16)
-    fs.subtitle:SetJustifyH("CENTER")
-    fs.subtitle:SetWordWrap(false)
-    ns.ThemeText(fs.subtitle, K.C_MUTED[1], K.C_MUTED[2], K.C_MUTED[3])
-    fs.subtitle:SetText(subtitle or "")
-    local rule = panel:CreateTexture(nil, "ARTWORK")
-    rule:SetSize(130, 8)
-    rule:SetPoint("TOP", panel, "TOPLEFT", x + K.CW / 2, -41)
-    rule:SetTexture(K.TEX .. "rule")
-    ns.ThemeTint(rule, "ornament")
-    rule:SetTexCoord(0, 160 / 256, 0, 14 / 16)
-    fs.rule = rule
-    return fs
-end
-
 local function SectionLabel(panel, text, x, y)
     local fs = panel:CreateFontString(nil, "OVERLAY", "SkaldSec")
     fs:SetPoint("TOPLEFT", x, y)
@@ -5227,9 +5268,58 @@ local function NoteText(panel, x, y)
     return fs
 end
 
+-- An arrowless reading area with the same narrow scroll indicator in every section.
+local function ScrollArea(parent, x, y, width, height)
+    local area = CreateFrame("ScrollFrame", nil, parent)
+    area:SetPoint("TOPLEFT", x, y)
+    area:SetSize(width, height)
+    area.contentWidth = width - 8
+    area.scrollStep = 20
+    area.child = CreateFrame("Frame", nil, area)
+    area.child:SetSize(area.contentWidth, height)
+    area:SetScrollChild(area.child)
+    area.track = area:CreateTexture(nil, "ARTWORK")
+    area.track:SetPoint("TOPRIGHT", 0, 0)
+    area.track:SetSize(2, height)
+    ns.ThemeFill(area.track, K.C_MUTED[1], K.C_MUTED[2], K.C_MUTED[3], 0.18)
+    area.thumb = area:CreateTexture(nil, "OVERLAY")
+    ns.ThemeFill(area.thumb, K.C_MUTED[1], K.C_MUTED[2], K.C_MUTED[3], 0.65)
+    function area:PaintScroll(offset)
+        local view, content = self:GetHeight(), self.child:GetHeight()
+        local range = math.max(0, content - view)
+        local h = math.min(view, math.max(12, view * view / math.max(1, content)))
+        self.track:SetHeight(view)
+        self.track:SetShown(range > 0); self.thumb:SetShown(range > 0)
+        self.thumb:SetSize(2, h)
+        self.thumb:ClearAllPoints()
+        self.thumb:SetPoint("TOPRIGHT", 0, range > 0 and -(view - h) * offset / range or 0)
+    end
+    function area:SetContentHeight(content, key)
+        local h = math.max(self:GetHeight(), content)
+        self.child:SetHeight(h)
+        local offset = key == self.contentKey and self:GetVerticalScroll() or 0
+        offset = math.max(0, math.min(h - self:GetHeight(), offset))
+        self:SetVerticalScroll(offset); self:PaintScroll(offset)
+        self.contentKey = key
+    end
+    area:EnableMouseWheel(true)
+    area:SetScript("OnVerticalScroll", function(self, offset) self:PaintScroll(offset) end)
+    area:SetScript("OnMouseWheel", function(self, delta)
+        local range = math.max(0, self.child:GetHeight() - self:GetHeight())
+        local offset = math.max(0, math.min(range, self:GetVerticalScroll() - delta * self.scrollStep))
+        self:SetVerticalScroll(offset); self:PaintScroll(offset)
+    end)
+    area:SetContentHeight(height)
+    return area
+end
+
 SkaldAPI.MakeButton = MakeFlatButton   -- so companion tabs match the book
 SkaldAPI.MakeCheck = MakeWaxCheck
 SkaldAPI.PageHeading = PageHeading
+SkaldAPI.PageStyle = K.EDITORIAL
+SkaldAPI.FitLabel = K.FitLabel
+SkaldAPI.EmptyState = EmptyState
+SkaldAPI.ScrollArea = ScrollArea
 SkaldAPI.SectionLabel = SectionLabel
 SkaldAPI.NoteText = NoteText
 SkaldAPI.MakeDisc = MakeDisc
@@ -9073,8 +9163,7 @@ local function BuildOptions(panel)
     local exportButton = MakeFlatButton(panel, 166, 28, L.EXPORT_BTN)
     exportButton:SetPoint("TOPLEFT", K.RIGHT_X, -402)
     exportButton:SetScript("OnClick", function() ShowExport() end)
-    local erase = MakeFlatButton(panel, 166, 28, L.BTN_ERASE)
-    erase:SetActive(true)   -- the wine-red plate: the one that destroys
+    local erase = MakeFlatButton(panel, 166, 28, L.BTN_ERASE, "burn")
     erase:SetPoint("TOPLEFT", K.RIGHT_X + 176, -402)
     erase:SetScript("OnClick", function() StaticPopup_Show("SKALD_CLEAR") end)
 
@@ -9101,8 +9190,7 @@ local function BuildOptions(panel)
             info:SetText(L.ARCHIVE_NONE)
         end
         for _, b in ipairs({ restore, discard }) do
-            b:SetAlpha(count > 0 and 1 or 0.62)
-            b:EnableMouse(count > 0)
+            b:SetEnabled(count > 0)
         end
     end
     return refresh

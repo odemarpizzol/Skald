@@ -956,6 +956,8 @@ local function BuildGoalsTab(panel)
         row.desc = row:CreateFontString(nil, "OVERLAY", "SkaldSmall")
         row.desc:SetPoint("TOPLEFT", 46, -20)
         row.desc:SetWidth(CW - 50)
+        row.desc:SetWordWrap(false)
+        row.desc:SetHeight(12)
         row.desc:SetJustifyH("LEFT")
         ns.ThemeText(row.desc, muted[1], muted[2], muted[3])
         row.bar = MakeBar(row, CW - 116, 14)
@@ -975,7 +977,7 @@ local function BuildGoalsTab(panel)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             GameTooltip:AddLine(self.title or "", 1, 0.82, 0)
             GameTooltip:AddLine(string.format(UI.WORTH, self.worth), 0.8, 0.8, 0.8)
-            if self.evidence then GameTooltip:AddLine(self.evidence, 1, 1, 1, true) end
+            GameTooltip:AddLine(self.evidence or self.desc:GetText() or "", 1, 1, 1, true)
             if self.entry then GameTooltip:AddLine(UI.OPEN_HINT, 0.7, 0.7, 0.7, true) end
             GameTooltip:Show()
         end)
@@ -1009,6 +1011,7 @@ local function BuildGoalsTab(panel)
                 row:ClearAllPoints()
                 row:SetPoint("TOPLEFT", 0, -108 - (shown - 1) * 40)
                 row.count:SetText(string.format(UI.OF, d, n))
+                SkaldAPI.FitLabel(row.name, UI.CATS[cat.key], CW - 112, { "SkaldBody", "SkaldControl", "SkaldSmall" })
                 row.bar:Set(n > 0 and d / n or 0)
                 totalDone, totalAll = totalDone + d, totalAll + n
             end
@@ -1040,7 +1043,7 @@ local function BuildGoalsTab(panel)
 
         -- the goals of the chosen category
         local cat = CATS[chosen]
-        rightTitle:SetText(UI.CATS[cat.key])
+        rightTitle:SetHeading(UI.CATS[cat.key], L.EDITORIAL.GOALS)
         local list = {}
         for _, g in ipairs(GOALS) do if g.cat == cat.key and Listed(g, db) then list[#list + 1] = g end end
         local perPage = #goalRows
@@ -1096,6 +1099,7 @@ local function BuildGoalsTab(panel)
                     row.bar:Set(math.min(value, target) / target)
                     row.count:SetText(string.format(UI.OF, math.min(value, target) * (g.mult or 1), shownTarget))
                 end
+                SkaldAPI.FitLabel(row.name, row.name:GetText(), CW - 116, { "SkaldBody", "SkaldControl", "SkaldSmall" })
             end
         end
     end

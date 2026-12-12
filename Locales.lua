@@ -18228,6 +18228,9 @@ ns.EDITORIAL_TEXT = {
         MEMORY_EMPTY_AUTHOR = "%s was on this expedition.\nThey have not left a memory yet.",
         MEMORY_EMPTY_BODY = "No written memories of this adventure yet.",
         NOTE = "A note", FALL = "A fall", LAND = "A new land",
+        DIARY_EMPTY_TITLE = "Your journey begins here", SEARCH_EMPTY_HINT = "Try another word or adjust the filters.",
+        REVIEW_EMPTY_TITLE = "Your next expedition",
+        SEARCH_EMPTY_TITLE = "Looking for a memory",
     },
     ptBR = {
         INDEX = "Cada caminho deixa uma história.", READ = "Memórias da jornada.", MEMORIES = "Cada voz guarda uma parte.",
@@ -18240,6 +18243,9 @@ ns.EDITORIAL_TEXT = {
         MEMORY_EMPTY_AUTHOR = "%s esteve nesta expedição.\nAinda não deixou uma lembrança.",
         MEMORY_EMPTY_BODY = "Esta aventura ainda não tem lembranças escritas.",
         NOTE = "Uma anotação", FALL = "Uma queda", LAND = "Uma nova terra",
+        DIARY_EMPTY_TITLE = "Sua jornada começa aqui", SEARCH_EMPTY_HINT = "Tente outra palavra ou ajuste os filtros.",
+        REVIEW_EMPTY_TITLE = "Sua próxima expedição",
+        SEARCH_EMPTY_TITLE = "À procura de uma lembrança",
     },
     frFR = {
         INDEX = "Chaque chemin laisse une histoire.", READ = "Souvenirs du voyage.", MEMORIES = "Chaque voix en garde une part.",
@@ -18252,6 +18258,9 @@ ns.EDITORIAL_TEXT = {
         MEMORY_EMPTY_AUTHOR = "%s a participé à cette expédition.\nAucun souvenir écrit pour le moment.",
         MEMORY_EMPTY_BODY = "Aucun souvenir écrit de cette aventure pour le moment.",
         NOTE = "Une note", FALL = "Une chute", LAND = "Une nouvelle terre",
+        DIARY_EMPTY_TITLE = "Votre voyage commence ici", SEARCH_EMPTY_HINT = "Essayez un autre mot ou modifiez les filtres.",
+        REVIEW_EMPTY_TITLE = "Votre prochaine expédition",
+        SEARCH_EMPTY_TITLE = "À la recherche d’un souvenir",
     },
     esES = {
         INDEX = "Cada camino deja una historia.", READ = "Recuerdos del viaje.", MEMORIES = "Cada voz guarda una parte.",
@@ -18264,6 +18273,9 @@ ns.EDITORIAL_TEXT = {
         MEMORY_EMPTY_AUTHOR = "%s estuvo en esta expedición.\nTodavía no ha dejado un recuerdo.",
         MEMORY_EMPTY_BODY = "Esta aventura aún no tiene recuerdos escritos.",
         NOTE = "Una nota", FALL = "Una caída", LAND = "Una nueva tierra",
+        DIARY_EMPTY_TITLE = "Tu viaje comienza aquí", SEARCH_EMPTY_HINT = "Prueba otra palabra o ajusta los filtros.",
+        REVIEW_EMPTY_TITLE = "Tu próxima expedición",
+        SEARCH_EMPTY_TITLE = "En busca de un recuerdo",
     },
     deDE = {
         INDEX = "Jeder Weg hinterlässt eine Geschichte.", READ = "Erinnerungen an die Reise.", MEMORIES = "Jede Stimme bewahrt einen Teil.",
@@ -18276,6 +18288,9 @@ ns.EDITORIAL_TEXT = {
         MEMORY_EMPTY_AUTHOR = "%s war bei dieser Expedition dabei.\nEine Erinnerung ist noch nicht aufgeschrieben.",
         MEMORY_EMPTY_BODY = "Zu diesem Abenteuer gibt es noch keine aufgeschriebenen Erinnerungen.",
         NOTE = "Eine Notiz", FALL = "Ein Sturz", LAND = "Ein neues Land",
+        DIARY_EMPTY_TITLE = "Hier beginnt deine Reise", SEARCH_EMPTY_HINT = "Versuche ein anderes Wort oder ändere die Filter.",
+        REVIEW_EMPTY_TITLE = "Deine nächste Expedition",
+        SEARCH_EMPTY_TITLE = "Auf der Suche nach Erinnerungen",
     },
 }
 ns.EDITORIAL_TEXT.esMX = ns.EDITORIAL_TEXT.esES
