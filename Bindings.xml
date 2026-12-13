@@ -1,0 +1,5 @@
+<Bindings>
+	<Binding name="SKALD_TOGGLE" category="Skald">
+		if SkaldAPI and SkaldAPI.ToggleBook then SkaldAPI.ToggleBook() end
+	</Binding>
+</Bindings>

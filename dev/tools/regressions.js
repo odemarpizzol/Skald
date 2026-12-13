@@ -7336,5 +7336,35 @@ assert(not SkaldDB.errors or #SkaldDB.errors==0,"PvP layout logged an error")
 RES="ok"`,
 });
 
+// The key binding: Bindings.xml runs SkaldAPI.ToggleBook, which must do what /skald alone does,
+// in a section "Skald" of its own in Key Bindings; its name comes from the language of the client.
+{
+  const xml = fs.readFileSync(path.join(ADDONS, 'Skald', 'Bindings.xml'), 'utf8');
+  const m = xml.match(/<Binding name="SKALD_TOGGLE" category="Skald">([\s\S]*?)<\/Binding>/);
+  if (!m) throw new Error('Bindings.xml has no SKALD_TOGGLE binding in a Skald category');
+  const press = m[1].trim();
+  for (const [loc, name, client] of [['enUS', 'Open or close the diary', ''], ['ptBR', 'Abrir ou fechar o diário', ''],
+      ['frFR', 'Ouvrir ou fermer le journal', ''], ['esES', 'Abrir o cerrar el diario', ''],
+      ['esMX', 'Abrir o cerrar el diario', ''], ['deDE', 'Tagebuch öffnen oder schließen', ''],
+      ['enUS', 'Open or close the diary', 'forever']]) {
+    run(`key binding opens and closes the book like /skald: ${loc}${client ? ' (' + client + ')' : ''}`, {
+      pre: (client ? FOREVER : '') + `__locale="${loc}"`,
+      body: `assert(BINDING_NAME_SKALD_TOGGLE=="${name}","binding name not localised: "..tostring(BINDING_NAME_SKALD_TOGGLE))
+local open=SkaldAPI.IsBookOpen
+assert(not open(),"book open before the key")
+${press}
+assert(open(),"the key did not open the book")
+${press}
+assert(not open(),"the key did not close the book")
+SlashCmdList.SKALD("")
+assert(open(),"/skald did not open the book")
+${press}
+assert(not open(),"the key did not close a book opened by /skald")
+assert(not SkaldDB.errors or #SkaldDB.errors==0,"the key logged an error")
+RES="ok"`,
+    });
+  }
+}
+
 console.log(failed ? `\n${failed} regression(s) FAILED` : '\nAll regressions passed');
 process.exit(failed ? 1 : 0);

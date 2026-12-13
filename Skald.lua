@@ -8351,6 +8351,12 @@ local function ToggleWindow()
     end
 end
 
+-- A key to open and close the book, the same as /skald with nothing after it
+-- (Bindings.xml, which the client reads from the addon folder; a section "Skald" of its own
+-- in the game's Key Bindings, as other addons have).
+SkaldAPI.ToggleBook = ToggleWindow
+_G["BINDING_NAME_SKALD_TOGGLE"] = L.BINDING_TOGGLE
+
 -- Adds "Skald" to Spoken's minimap button menu. Spoken lists an unknown
 -- source with its own on/off switch, so this registers a silent source.
 local function RegisterWithSpoken()

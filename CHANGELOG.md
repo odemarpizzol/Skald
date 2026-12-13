@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.2
+
+- **A key to open and close the book**: set it in the game's Key Bindings, in its own Skald section. It does the same as typing `/skald` (asked for on CurseForge)
+
 ## 1.3.1
 
 - **Empty pages invite instead of staying blank**: an empty diary, a search with no results, a Chronicle with no expedition yet and the Arena each open with a title and a line saying what to do next
