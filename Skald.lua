@@ -180,7 +180,7 @@ K.FLAVOR_KINDS = { quest = true, level = true, death = true, boss = true, zone =
 local AddContext
 do
 local CONTEXT_KINDS = { dungeon = true, boss = true, death = true, zone = true, level = true,
-    hearth = true, revive = true, flight = true, home = true, mount = true, bg = true }   -- the hour of the day, for the line that sets the scene
+    hearth = true, revive = true, flight = true, home = true, mount = true, bg = true, recap = true }   -- the hour of the day, for the line that sets the scene
 local WITH_KINDS = { dungeon = true, boss = true, death = true }
 -- Another player is told apart by name and by the second part the client gives (the realm in the classic game;
 -- in the realmless Forever it comes back as the surname, even for players of one's own world): the key kept in
@@ -337,7 +337,7 @@ K.FALLS_FORGOTTEN = 7200   -- seconds after the last fall in a dungeon, when it 
 -- Which pages the diary writes at all (Options: What the quill records).
 K.RECORD_FLAG = {
     quest = "quest", level = "level", milestone = "level", death = "death",
-    boss = "boss", dungeon = "boss", zone = "zone", skill = "profession", profession = "profession",
+    boss = "boss", dungeon = "boss", recap = "boss", zone = "zone", skill = "profession", profession = "profession",
     loot = "loot", mark = "mark", home = "mark", rep = "mark", flight = "zone", tame = "mark", revive = "death", hearth = "mark", weather = "zone",
     bg = "boss", revenge = "death",
 }
@@ -457,7 +457,8 @@ local function AddEntry(kind, arg, zone, extra)
         m = m, x = x, y = y,
     }
     -- The map of the place (an id, whatever the client's language), even for pages not pinned on the map.
-    if kind ~= "day" and C_Map and C_Map.GetBestMapForUnit then
+    -- (the summary of a run is written away from it: the map underfoot is not its place)
+    if kind ~= "day" and kind ~= "recap" and C_Map and C_Map.GetBestMapForUnit then
         local okMap, zm = pcall(C_Map.GetBestMapForUnit, "player")
         if okMap and type(zm) == "number" then entry.zm = zm end
     end
@@ -867,6 +868,13 @@ function PoolFor(e)
         local own = key and PHRASES["profession_" .. key]
         if own then return own end
     end
+    -- A run summed up: by how it went (the falls are those of the character, the only ones the diary counts).
+    if e.kind == "recap" then
+        local falls, wipes = e.d or 0, e.wp or 0
+        if falls == 0 and wipes == 0 then return PHRASES.recapClean end
+        if wipes >= 2 or falls >= 5 then return PHRASES.recapHard end
+        return PHRASES.recap
+    end
     if e.kind == "mark" then return PHRASES["mark_" .. (e.mk or "")] or PHRASES.mark end
     -- A hunter's pet: the first one has lines of its own, and so has the day it grows to the hunter's level.
     -- Back from the dead: at the spirit healer, or on the way back to one's own body.
@@ -1014,6 +1022,25 @@ local function DayText(e)
     local mood = ((d.d or 0) >= 3 and "deadly") or ((d.l or 0) > 0 and "levels")
         or (activity >= 12 and "busy") or (activity <= 3 and "quiet") or "plain"
     return ns.Gendered(text .. " " .. L.DAY_CLOSE[mood])
+end
+
+-- After the page of a run: the bosses, the falls, the times the group fell, and the time it took.
+K.RecapLine = function(e)
+    local P, parts, out = L.RECAP_PARTS, {}, ""
+    for _, item in ipairs({ { "bosses", e.b }, { "falls", e.d }, { "wipes", e.wp } }) do
+        local words, n = P[item[1]], item[2]
+        if type(n) == "number" and n > 0 then parts[#parts + 1] = string.format(n == 1 and words[1] or words[2], n) end
+    end
+    if #parts > 0 then
+        local joined = parts[1]
+        if #parts > 1 then joined = table.concat(parts, ", ", 1, #parts - 1) .. L.DAY_AND .. parts[#parts] end
+        out = " " .. string.format(L.RECAP_LEAD, joined)
+    end
+    local seconds = tonumber(e.dur) or 0
+    if seconds >= 60 then
+        out = out .. " " .. string.format(L.RECAP_TIME, string.format(L.DURATION, math.floor(seconds / 3600), math.floor(seconds % 3600 / 60)))
+    end
+    return out
 end
 
 K.QUALITY_COLOR = {
@@ -1210,26 +1237,27 @@ end
 -- The name of an instance in the language of now, from its id (or, for a page written before the id was kept, from the name
 -- it carries in any of the three languages).
 K.InstanceByName = nil
+-- The id of the instance a name belongs to, in any of the languages (nil: no instance is called so).
+K.InstanceIdOf = function(zone)
+    local C = ns.Cartographer
+    local names = C and C.INSTANCE_NAMES
+    if not names or type(zone) ~= "string" then return nil end
+    if not K.InstanceByName then
+        K.InstanceByName = {}
+        for iid, list in pairs(names) do
+            for _, n in ipairs(list) do K.InstanceByName[n] = iid end
+        end
+        for _, more in ipairs({ C.INSTANCE_NAMES_ESMX or {}, C.INSTANCE_NAMES_DE_TBC or {} }) do
+            for iid, name in pairs(more) do K.InstanceByName[name] = iid end
+        end
+    end
+    return K.InstanceByName[zone]
+end
 ns.InstanceName = function(e)
     local C = ns.Cartographer
     local names = C and C.INSTANCE_NAMES
     if not names then return nil end
-    local id = e.iid
-    if not id and type(e.zone) == "string" then
-        if not K.InstanceByName then
-            K.InstanceByName = {}
-            for iid, list in pairs(names) do
-                for _, n in ipairs(list) do K.InstanceByName[n] = iid end
-            end
-            if C.INSTANCE_NAMES_ESMX then
-                for iid, name in pairs(C.INSTANCE_NAMES_ESMX) do K.InstanceByName[name] = iid end
-            end
-            if C.INSTANCE_NAMES_DE_TBC then
-                for iid, name in pairs(C.INSTANCE_NAMES_DE_TBC) do K.InstanceByName[name] = iid end
-            end
-        end
-        id = K.InstanceByName[e.zone]
-    end
+    local id = e.iid or K.InstanceIdOf(e.zone)
     local list = id and names[id]
     if not list then return nil end
     local idx = ({ ptBR = 2, frFR = 3, esES = 4, esMX = 4, deDE = 5 })[GetLocale and GetLocale() or "enUS"] or 1
@@ -1237,7 +1265,7 @@ ns.InstanceName = function(e)
         or (GetLocale() == "deDE" and not ns.IsForever() and C.INSTANCE_NAMES_DE_TBC and C.INSTANCE_NAMES_DE_TBC[id]) or list[idx]
 end
 ns.PlaceName = function(e)
-    if e.kind == "dungeon" then return ns.InstanceName(e) or e.zone end
+    if e.kind == "dungeon" or e.kind == "recap" then return ns.InstanceName(e) or e.zone end
     if e.kind == "day" then return e.zone end
     local id = (e.zone == "" and e.zm) or (type(e.m) == "number" and e.m) or e.zm
     return (id and ns.ZoneNameOfMap(id)) or e.zone
@@ -1274,9 +1302,9 @@ end
 -- Durotar and wrong for "Ilha Névoa Lazúli" ("Na Ilha...", "A Ilha ... me recebeu"). The first word of the name says its gender
 -- and number when it is a noun of a place; any other name (Durotar, Orgrimmar, Ventobravo, "As Minas Mortas") is left as it is.
 K.PLACE_NOUNS = {
-    f = "Ilha Floresta Costa Planície Península Baía Ponte Cidade Fortaleza Aldeia Vila Torre Caverna Gruta Cratera Praia Região Passagem Garganta Bacia Clareira Estrada Colina Montanha Serra Cordilheira Terra Mina Cripta Ruína Selva Fonte Nascente Ravina Abadia Praça Câmara Ponta Enseada Represa Savana Tundra Pradaria Baixada Encosta Escarpa Lagoa Geleira Caldeira Barreira Bastilha Cidadela Espiral Fornalha Mata Muralha Trilha Arena",
-    m = "Terraço Vale Lago Pântano Deserto Monte Bosque Porto Forte Ponto Campo Rio Mar Passo Covil Acampamento Posto Santuário Templo Palácio Castelo Reduto Entreposto Mirante Barranco Desfiladeiro Abismo Altiplano Planalto Cânion Poço Jardim Cemitério Mosteiro Salão Pico Bastião Cume Istmo Rochedo Penhasco Túnel Orfanato Vulcão Lamaçal Contraforte Antigo Cerro Espelho Gládio Labirinto Metrô Monastério Núcleo Olho Platô Pátio Urzal Brejo Pantanal",
-    fp = "Planícies Colinas Montanhas Terras Ruínas Cavernas Minas Catacumbas Profundezas Cataratas Ilhas Florestas Costas Cordilheiras Pradarias Gargantas Fontes Torres Passagens Savanas Geleiras Clareiras Estepes Tumbas",
+    f = "Ilha Floresta Costa Planície Península Baía Ponte Cidade Fortaleza Aldeia Vila Torre Caverna Gruta Cratera Praia Região Passagem Garganta Bacia Clareira Estrada Colina Montanha Serra Cordilheira Terra Mina Cripta Ruína Selva Fonte Nascente Ravina Abadia Praça Câmara Ponta Enseada Represa Savana Tundra Pradaria Baixada Encosta Escarpa Lagoa Geleira Caldeira Barreira Bastilha Cidadela Espiral Fornalha Mata Muralha Trilha Arena Prisão Batalha",
+    m = "Terraço Vale Lago Pântano Deserto Monte Bosque Porto Forte Ponto Campo Rio Mar Passo Covil Acampamento Posto Santuário Templo Palácio Castelo Reduto Entreposto Mirante Barranco Desfiladeiro Abismo Altiplano Planalto Cânion Poço Jardim Cemitério Mosteiro Salão Pico Bastião Cume Istmo Rochedo Penhasco Túnel Orfanato Vulcão Lamaçal Contraforte Antigo Cerro Espelho Gládio Labirinto Metrô Monastério Núcleo Olho Platô Pátio Urzal Brejo Pantanal Sítio Cárcere Enclave",
+    fp = "Planícies Colinas Montanhas Terras Ruínas Cavernas Minas Catacumbas Profundezas Cataratas Ilhas Florestas Costas Cordilheiras Pradarias Gargantas Fontes Torres Passagens Savanas Geleiras Clareiras Estepes Tumbas Sendas Criptas",
     mp = "Pântanos Montes Campos Picos Bosques Vales Lagos Desertos Salões Túneis Penhascos Bastiões Desfiladeiros Sertões Ermos Portões",
 }
 K.PLACE_GENDER = {}
@@ -1289,7 +1317,7 @@ K.PLACE_FORMS = {   -- the article, and its contractions with em, de, a and por
     fp = { art = "as", em = "nas", de = "das", a = "às", por = "pelas" },
     mp = { art = "os", em = "nos", de = "dos", a = "aos", por = "pelos" },
 }
-K.PLACE_KINDS = { weather = true, zone = true, death = true, revive = true, hearth = true, home = true, dungeon = true, bg = true }   -- the pages whose %s is a place
+K.PLACE_KINDS = { weather = true, zone = true, death = true, revive = true, hearth = true, home = true, dungeon = true, recap = true, bg = true }   -- the pages whose %s is a place
 -- `phrase` with the article put where `token` (the %s, or a {tag} of the Saga) stands for `name`: em, de, a and por become
 -- na/no, da/do, à/ao and pela/pelo; after any other word, or at the start, the article comes before the name.
 -- French: the same, for à and de (au, à la, aux, à l'; du, de la, des, de l', and d' before a bare name that starts with a
@@ -1597,6 +1625,7 @@ local function RenderEntry(e)
     if not list then return "" end
     local shown = tostring(e.kind == "quest" and QuestTitleNow(e) or e.arg)
     if (e.kind == "zone" or e.kind == "death" or e.kind == "revive" or e.kind == "dungeon") and e.arg == e.zone then shown = tostring(ns.PlaceName(e) or e.arg) end
+    if e.kind == "recap" then shown = tostring(ns.InstanceName(e) or e.arg) end   -- the first ones kept the land outside as their zone
     if e.kind == "home" then
         -- the inn is told by the name the client gave that day; in another language the city of the page tells it instead
         local now = GetLocale and GetLocale() or "enUS"
@@ -1657,6 +1686,7 @@ local function RenderEntry(e)
         end
         if #voice > 0 then text = text .. " " .. table.concat(voice, " ") end
     end
+    if e.kind == "recap" then text = text .. K.RecapLine(e) end
     -- what a goal reached is worth belongs to the page itself, so the notice tells it too
     local gain = ""
     if e.kind == "goal" and ns.GoalPoints and L.GOAL_GAIN and not (SkaldDB and SkaldDB.tone == "kin") then
@@ -1779,7 +1809,7 @@ K.SOUND_CANDIDATES = {
 -- character with an old name never inherits it.
 K.DIARY_STATE = { "retentionAccepted", "retentionWarned", "pets", "petNow", "companions", "questObj", "questStart", "visitedMaps", "resume", "attempts",
     "taxi", "marks", "goals", "goalsInit", "goalsVer", "collInit", "rep", "memoryAt", "recentIdx", "recentPh", "anniv", "zoneKills", "killBase", "zoneKillsUnassigned",
-    "birthMap", "mountSpells", "visitedInstances", "wxAt", "worldPvp" }
+    "birthMap", "mountSpells", "visitedInstances", "wxAt", "worldPvp", "run" }
 
 local function TakeState(db)
     local state = {}
@@ -1926,7 +1956,7 @@ K.EVENT_ICON = {
 
     tame = "pet",
     revive = "revive", hearth = "st_hearth",
-    bg = "bg", revenge = "bg",
+    bg = "bg", revenge = "bg", recap = "dungeon",
 }
 -- Professions: the game's skill line id says which one it is whatever the language; the
 -- name is the fallback (and how pages written before this existed are recognised).
@@ -2380,7 +2410,7 @@ end
 K.DOODLE_OF = {
     quest = "scroll", level = "star", milestone = "star", death = "skull", boss = "sword", dungeon = "sword",
     zone = "map", flight = "boots", mount = "boots", tame = "paw", skill = "anvil", profession = "anvil",
-    hearth = "camp", home = "camp", guild = "mug", rep = "mug", bg = "banner", revenge = "sword",
+    hearth = "camp", home = "camp", guild = "mug", rep = "mug", bg = "banner", revenge = "sword", recap = "sword",
 }
 K.DOODLE_ORDER = { "sword", "banner", "skull", "map", "star", "camp", "boots", "paw", "anvil", "mug", "scroll" }
 K.DOODLE_WEIGHT = { scroll = 0.3 }
@@ -2835,7 +2865,7 @@ do
 local toastFrame, lastToast = nil, 0
 local NOTIFY_KINDS = {
     level = true, milestone = true, mark = true, boss = true, dungeon = true, achievement = true,
-    mount = true, home = true, rep = true, flight = true, guild = true, tame = true, goal = true, bg = true, revenge = true,
+    mount = true, home = true, rep = true, flight = true, guild = true, tame = true, goal = true, bg = true, revenge = true, recap = true,
 }
 local function PlainLine(s)
     s = tostring(s or "")
@@ -2892,7 +2922,7 @@ end
 -- The rarity of a page that is not a quest, for the colour of its seal (as on the map).
 local TOAST_TIER = {
     zone = 1, level = 2, milestone = 4, death = 1, dungeon = 3, boss = 4, mount = 3, guild = 3,
-    party = 2, reunion = 2, goal = 3, achievement = 5, skill = 2, profession = 2, tame = 2, mark = 4, home = 1, rep = 3, flight = 1, hearth = 1, bg = 3, revenge = 3,
+    party = 2, reunion = 2, goal = 3, achievement = 5, skill = 2, profession = 2, tame = 2, mark = 4, home = 1, rep = 3, flight = 1, hearth = 1, bg = 3, revenge = 3, recap = 3,
 }
 local TEXD = "Interface\\AddOns\\Skald\\Textures\\"
 
@@ -5691,6 +5721,7 @@ local function BossDown(name, encounterID)
     if not name or name == "" then return end
     if name == lastBoss and time() - lastBossAt < 30 then return end
     lastBoss, lastBossAt = name, time()
+    pcall(K.RunNote, "b")
     local db, id = Journal(), InstanceId()
     local tries
     local a = db and id and db.attempts and db.attempts[id]
@@ -6007,7 +6038,8 @@ local function VisitZone(zone)
         for _ = 1, 8 do
             local info = C_Map.GetMapInfo(mapID)
             if not info then return nil end
-            if info.mapType and info.mapType <= 3 or not info.parentMapID or info.parentMapID == 0 then
+            if info.mapType and info.mapType < 3 then return nil end   -- a continent (told for a moment at a door) is no land
+            if info.mapType == 3 or not info.parentMapID or info.parentMapID == 0 then
                 return "map:" .. tostring(mapID)
             end
             mapID = info.parentMapID
@@ -6029,6 +6061,9 @@ local function VisitZone(zone)
         AddEntry("dungeon", zone, zone, { iid = iid })
         return
     end
+    -- Outside, yet under the name of an instance: the client keeps the name for a moment after a spirit is taken out to the
+    -- graveyard (and the caves at some doors are called as the dungeon is). It is no new land, and the dungeon has its own page.
+    if K.InstanceIdOf(zone) then return end
     db.visitedMaps = db.visitedMaps or {}
     local maps = db.visitedMaps
     local mapKey
@@ -6058,6 +6093,66 @@ local function VisitZone(zone)
     local inInstance, instanceType = IsInInstance()
     local kind = (inInstance and (instanceType == "party" or instanceType == "raid")) and "dungeon" or "zone"
     AddEntry(kind, zone, zone)
+end
+
+-- A run through a dungeon or a raid, summed up once it is over: how long, the bosses, the falls, the times the whole group fell
+-- (an encounter that ends without a victory). Kept in the diary (db.run), so a reload or a logout inside does not lose it. The
+-- door is not the end: a spirit walks out to the graveyard and back in, so the run ends only after K.RUN_GRACE outside alive,
+-- at another instance, or when the one inside has had no sign for K.RUN_STALE (a logout overnight).
+K.RUN_MIN, K.RUN_GRACE, K.RUN_STALE = 300, 600, 7200
+K.RunFinish = function(db, run)
+    db.run = nil
+    if type(run) ~= "table" or (run.b or 0) < 1 then return end
+    local dur = (run.last or run.t0 or 0) - (run.t0 or 0)
+    if dur < K.RUN_MIN then return end
+    AddEntry("recap", run.n, run.n, { iid = run.iid, dur = dur, b = run.b, d = run.d or 0, wp = run.wp or 0,
+        with = type(run.with) == "table" and #run.with > 0 and run.with or nil, m = false, x = false, y = false })
+end
+K.RunTick = function()
+    local db = Journal()
+    if not db or not ready then return end
+    local run, now = db.run, time()
+    local iid = K.InstanceNow()
+    if iid then
+        if run and (run.iid ~= iid or now - (run.last or 0) > K.RUN_STALE) then K.RunFinish(db, run); run = nil end
+        if not run then
+            -- the name of the instance itself: at the door the zone still has the name of the land outside
+            local okG, name = pcall(GetInstanceInfo)
+            name = okG and Safe(name) or nil
+            if type(name) ~= "string" or name == "" then name = GetZoneText() or "" end
+            if name == "" then name = L.UNKNOWN_ZONE end
+            db.run = { iid = iid, n = name, t0 = now, last = now, b = 0, d = 0, wp = 0 }
+        else
+            run.last, run.out = now, nil
+        end
+    elseif run then
+        for _, asks in ipairs({ UnitIsDead or false, UnitIsGhost or false }) do
+            local okD, dead = pcall(asks or function() end, "player")
+            if okD and Safe(dead) then return end   -- a spirit on the way back in
+        end
+        if not run.out then
+            run.out = now
+            -- just out of the door (the last sign is a tick of the clock old, not a logout): the run lasted until now
+            if now - (run.last or 0) <= 120 then run.last = now end
+        elseif now - run.out >= K.RUN_GRACE then K.RunFinish(db, run) end
+    end
+end
+-- Something of the run to count: "b" a boss, "d" a fall, "wp" the whole group.
+K.RunNote = function(field)
+    local db = Journal()
+    local run = db and db.run
+    if not run or run.iid ~= K.InstanceNow() then return end
+    run[field] = (run[field] or 0) + 1
+    run.last = time()
+    if field == "b" and IsInGroup and IsInGroup() then
+        run.with = run.with or {}
+        local have = {}
+        for _, who in ipairs(run.with) do have[who] = true end
+        for i = 1, 4 do
+            local who = (not UnitExists or UnitExists("party" .. i)) and K.WhoKey("party" .. i) or nil
+            if who and not have[who] and #run.with < 8 then run.with[#run.with + 1] = who; have[who] = true end
+        end
+    end
 end
 
 -- The weather: C_Weather.GetCurrentWeather answers ONE table { type, intensity } (type: Enum.WeatherType, 0 clear, 1 rain,
@@ -6669,13 +6764,19 @@ Mile.SaveResume = function()
     db.resume = r
 end
 
+-- The level told by the reminder: at the logout Forever can still answer the one of the login (a diary with level 5 kept a
+-- reminder of level 2), so the highest level written in the diary wins.
+Mile.ResumeLevel = function(db)
+    return math.max(tonumber(db.resume and db.resume.level) or 0, MaxRecordedLevel(db))
+end
+
 -- The lines of the reminder: where the last visit ended, the quests still open, and the note the
 -- player left for the next visit.
 Mile.ResumeLines = function()
     local db = Journal()
     local r = db and db.resume
     if not r or not r.zone then return nil end
-    local lines = { string.format(L.RESUME_LAST, r.zone, r.level or 0) }
+    local lines = { string.format(L.RESUME_LAST, r.zone, Mile.ResumeLevel(db)) }
     if type(r.quests) == "table" and #r.quests > 0 then
         lines[#lines + 1] = string.format(L.RESUME_QUESTS, table.concat(r.quests, ", "))
     end
@@ -6691,7 +6792,7 @@ Mile.ShowResume = function()
     local r = db and db.resume
     if not r or Settings().resume == false or not r.t or time() - r.t < 20 * 60 then return end
     if not r.zone then return end
-    local data = { zone = (ns.PlaceNameById and ns.PlaceNameById(r.zm)) or r.zone, level = r.level,
+    local data = { zone = (ns.PlaceNameById and ns.PlaceNameById(r.zm)) or r.zone, level = Mile.ResumeLevel(db),
         quests = r.quests, note = r.next }
     r.t = time()
     r.next = nil
@@ -7613,6 +7714,7 @@ H.PLAYER_LOGIN = function(self, event, ...)
             ns.QueueMaintenance("TrackKills", Mile.TrackKills)
             ns.QueueMaintenance("NoteBirthplace", Mile.NoteBirthplace)
             ns.QueueMaintenance("CheckWeather", K.CheckWeather)
+            ns.QueueMaintenance("RunTick", K.RunTick)
         end)
     end
     if not Settings().quiet then
@@ -7646,6 +7748,7 @@ H.DISPLAY_SIZE_CHANGED = H.UI_SCALE_CHANGED
 
 H.ZONE_CHANGED_NEW_AREA = function(self, event, ...)
     if window then CheckZone() end
+    pcall(K.RunTick)
     if ready then pcall(Mile.NoteBirthplace); pcall(Mile.TrackKills, true) end
     if ns.ZoneCard and ns.ZoneCard.Preload then C_Timer.After(4, function() ns.QueueMaintenance("Preload", ns.ZoneCard.Preload) end) end
 end
@@ -7936,6 +8039,7 @@ H.PLAYER_DEAD = function(self, event, ...)
     if not where or where == "" then where = L.UNKNOWN_ZONE end
     AddEntry("death", where)
     pcall(NoteFall)
+    pcall(K.RunNote, "d")
 end
 
 H.PLAYER_GUILD_UPDATE = function(self, event, ...)
@@ -8224,7 +8328,8 @@ end
 H.ENCOUNTER_END = function(self, event, ...)
     local id, name, _, _, success = ...
     if ns.encounter then ns.encounter.ended = true end
-    if Safe(success) == 1 then BossDown(name, tonumber(Safe(id))) end
+    if Safe(success) == 1 then BossDown(name, tonumber(Safe(id)))
+    elseif Safe(success) == 0 and ready then pcall(K.RunNote, "wp") end
 end
 
 H.BOSS_KILL = function(self, event, ...)
@@ -8530,7 +8635,7 @@ end
 -- "Notable": rare quests and above, and the events that mark a journey.
 K.NOTABLE_KINDS = {
     milestone = true, dungeon = true, boss = true, achievement = true,
-    mount = true, guild = true, day = true, note = true, revenge = true,
+    mount = true, guild = true, day = true, note = true, revenge = true, recap = true,
 }
 local function IsNotable(e)
     if e.kind == "quest" then return (e.tier or 1) >= 3 end

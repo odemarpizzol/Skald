@@ -4,6 +4,39 @@ const { lua, lauxlib, lualib, to_luastring, to_jsstring } = require('fengari');
 const fs = require('fs');
 const path = require('path');
 
+// Each scenario has a Lua state of its own, so they are shared out among a few processes (SKALD_SHARD = "part/parts");
+// the parts say how many scenarios they saw and ran, and the whole fails if one was left out.
+const [PART, PARTS] = (process.env.SKALD_SHARD || '').split('/').map(Number);
+if (!PARTS) {
+  const { spawn } = require('child_process');
+  const parts = Math.max(1, Math.min(8, Math.floor(require('os').cpus().length / 2)));
+  const one = i => new Promise(done => {
+    const p = spawn(process.execPath, [__filename], { env: { ...process.env, SKALD_SHARD: `${i}/${parts}` } });
+    let out = '', err = '';
+    p.stdout.setEncoding('utf8'); p.stderr.setEncoding('utf8');
+    p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { err += d; });
+    p.on('close', code => done({ code, out, err }));
+  });
+  Promise.all(Array.from({ length: parts }, (_, i) => one(i))).then(results => {
+    let ran = 0, bad = 0;
+    const seen = new Set();
+    console.log('Regressions');
+    for (const r of results) {
+      const m = r.out.match(/^SHARD (\d+) of (\d+)$/m);
+      if (m) { ran += +m[1]; seen.add(+m[2]); }
+      if (!m || r.code) bad++;
+      for (const l of r.out.split('\n')) if (l && !/^(SHARD |Regressions$)/.test(l)) console.log(l);
+      if (r.err) console.log(r.err);
+    }
+    const whole = seen.size === 1 && seen.has(ran);
+    if (!whole) console.log(`  FAIL  scenarios left out: ran ${ran} of ${[...seen].join('/')}`);
+    console.log(bad || !whole ? '\nRegressions FAILED' : `\nAll regressions passed (${ran})`);
+    process.exit(bad || !whole ? 1 : 0);
+  });
+  return;
+}
+let scenario = 0, ranHere = 0;
+
 const ADDONS = path.resolve(__dirname, '../../..');
 const FILES = [['LOC', 'Locales.lua'], ['CUR', 'Curated.lua'], ['XPT', 'XPTiers.lua'], ['CH', 'Skald.lua'], ['AT', 'Atlas.lua'], ['GL', 'Goals.lua'], ['SG', 'Saga.lua'], ['ZC', 'ZoneCard.lua'], ['CT', 'Cartographer.lua'], ['PV', 'Pvp.lua'], ['BK', 'Backup.lua'], ['SR', 'Search.lua'], ['BD', 'Bard.lua'], ['CM', 'Comms.lua'], ['CR', 'Chronicle.lua'], ['GT', 'ChronicleTab.lua']];
 let failed = 0;
@@ -11,6 +44,8 @@ let failed = 0;
 // The game, as far as the addon can tell. `pre` runs before the addon loads (saved data, game answers);
 // `body` runs after the login and must leave "ok" or a message in RES.
 function run(name, { pre = '', body, settle = true }) {
+  if (scenario++ % PARTS !== PART) return;
+  ranHere++;
   const L = lauxlib.luaL_newstate(); lualib.luaL_openlibs(L);
   const exec = c => { if (lauxlib.luaL_dostring(L, to_luastring(c))) throw new Error(to_jsstring(lua.lua_tolstring(L, -1))); };
   const set = (k, v) => { lua.lua_pushstring(L, to_luastring(v)); lua.lua_setglobal(L, to_luastring(k)); };
@@ -7366,5 +7401,115 @@ RES="ok"`,
   }
 }
 
-console.log(failed ? `\n${failed} regression(s) FAILED` : '\nAll regressions passed');
+// Found reading the user's own diaries (2026-12-23).
+const DOOR = `INSIDE, IZONE, DEAD = false, "Elwynn Forest", false
+function IsInInstance() if INSIDE then return true, "party" end return false, "none" end
+function GetInstanceInfo() return "The Deadmines", "party", 1, "Normal", 5, 0, false, 36 end
+function GetZoneText() return IZONE end
+function UnitIsDead() return false end; function UnitIsGhost() return DEAD end
+function IsInGroup() return true end
+function UnitExists(u) return u == "party1" end
+function UnitName(u) if u == "party1" then return "Brann", "Bronze" end return "Tester" end`;
+const LAST = `local function lastOf(k) for i = #SkaldCharDB.entries, 1, -1 do local e = SkaldCharDB.entries[i]; if e.kind == k then return e end end end`;
+
+for (const [client, extra] of [['Classic', ''], ['Forever', FOREVER]]) run('a run through a dungeon is summed up after leaving it; the walk of a spirit does not end it: ' + client, {
+  pre: extra + DOOR,
+  body: `${LAST}
+INSIDE = true; fire("ZONE_CHANGED_NEW_AREA")   -- at the door the zone still has the name of the land outside
+assert(SkaldCharDB.run and SkaldCharDB.run.iid == 36 and SkaldCharDB.run.n == "The Deadmines", "no run started, or under the name of the land")
+IZONE = "The Deadmines"
+NOW = NOW + 600; fire("BOSS_KILL", 1, "Rhahk'Zor")
+NOW = NOW + 300; DEAD = true; fire("PLAYER_DEAD")
+INSIDE, IZONE = false, "Westfall"; fire("ZONE_CHANGED_NEW_AREA")
+NOW = NOW + 120; DEAD = false; INSIDE, IZONE = true, "The Deadmines"; fire("ZONE_CHANGED_NEW_AREA")
+assert(SkaldCharDB.run and SkaldCharDB.run.b == 1, "the spirit's walk ended the run")
+NOW = NOW + 400; fire("ENCOUNTER_START", 2, "Sneed"); fire("ENCOUNTER_END", 2, "Sneed", 1, 5, 0)
+NOW = NOW + 500; fire("ENCOUNTER_END", 3, "Edwin VanCleef", 1, 5, 1); fire("BOSS_KILL", 3, "Edwin VanCleef")
+NOW = NOW + 60; INSIDE, IZONE = false, "Westfall"; fire("ZONE_CHANGED_NEW_AREA")
+assert(count("recap") == 0, "summed up at the door")
+NOW = NOW + 700; IZONE = "Duskwood"; fire("ZONE_CHANGED_NEW_AREA")
+local e = lastOf("recap")
+assert(e, "no page of the run")
+assert(e.b == 2 and e.d == 1 and e.wp == 1 and e.dur == 1980 and e.iid == 36 and e.zm == nil, "b=" .. tostring(e.b) .. " d=" .. tostring(e.d) .. " wp=" .. tostring(e.wp) .. " dur=" .. tostring(e.dur) .. " zm=" .. tostring(e.zm))
+assert(type(e.with) == "table" and e.with[1] == "Brann-Bronze", "the group was not kept")
+local text = SkaldAPI.Render(e)
+assert(text:find("2 bosses felled", 1, true) and text:find("1 fall of mine", 1, true) and text:find("0h 33m", 1, true) and text:find("Brann", 1, true), text)
+assert(SkaldCharDB.run == nil, "the run was kept")
+INSIDE, IZONE = true, "The Deadmines"; fire("ZONE_CHANGED_NEW_AREA"); NOW = NOW + 200
+INSIDE, IZONE = false, "Westfall"; fire("ZONE_CHANGED_NEW_AREA"); NOW = NOW + 700; IZONE = "Duskwood"; fire("ZONE_CHANGED_NEW_AREA")
+assert(count("recap") == 1, "a visit with no boss was summed up")
+assert(ns.Search.GROUPS[3].kinds.recap and SkaldAPI.BuildExport("reader", "all"), "not searchable")
+assert(not SkaldDB.errors or #SkaldDB.errors == 0, "an error was logged")
+RES = "ok"`,
+});
+
+for (const locale of ['enUS', 'ptBR', 'frFR', 'esES', 'esMX', 'deDE']) run('the pages of a run already in a diary are told, by how it went: ' + locale, {
+  pre: `__locale="${locale}"`,
+  body: `local P = ns.LOCALES[GetLocale()].phrases
+for _, case in ipairs({ { 0, 0, "recapClean" }, { 0, 1, "recap" }, { 1, 0, "recap" }, { 6, 2, "recapHard" } }) do
+  for idx = 1, 11 do
+    local e = { kind = "recap", arg = "Altaforja", zone = idx % 2 == 0 and "Altaforja" or "Loch Modan", iid = 3065, zm = 1455, idx = idx, b = 4, d = case[1], wp = case[2], dur = 3720, t = NOW }
+    assert(SkaldAPI.PoolFor(e) == P[case[3]] and #P[case[3]] == 11, case[3])
+    local text = SkaldAPI.Render(e)
+    assert(text:find("4", 1, true) and text:find("02", 1, true) and not text:find("[{}%%]") and not text:find("Altaforja", 1, true), text)
+  end
+end
+RES = "ok"`,
+});
+
+run('a spirit taken out of a dungeon does not find a new land under its name', {
+  pre: DOOR + `
+C_Map.GetBestMapForUnit = function() return 12 end`,
+  body: `INSIDE, IZONE = true, "Shadowfang Keep"; fire("ZONE_CHANGED_NEW_AREA")
+local lands = count("zone")
+DEAD = true; fire("PLAYER_DEAD"); INSIDE = false; fire("ZONE_CHANGED_NEW_AREA")
+assert(count("zone") == lands and not SkaldCharDB.visited["Shadowfang Keep"], "the dungeon was written as a land")
+IZONE = "Silverpine Forest"; fire("ZONE_CHANGED_NEW_AREA")
+assert(count("zone") == lands + 1, "the real land was lost")
+RES = "ok"`,
+});
+
+run('the reminder of the last visit tells the level of the diary when the client answers an old one', {
+  pre: SAVED(`{ { kind = "level", arg = 5, t = 1792000000, zone = "Darkshore", idx = 1 } }`, `resume = { t = 1792000000, zone = "Darkshore", level = 2, quests = {} }`) + `
+function UnitLevel() return 5 end`,
+  body: `local shown
+ns.ShowResumeCard = function(d) shown = d end
+SkaldCharDB.resume = { t = NOW - 90000, zone = "Darkshore", level = 2, quests = {} }
+SlashCmdList.SKALD("resume")
+assert(shown == nil or shown.level == 5, "the card told level " .. tostring(shown and shown.level))
+function UnitLevel() return 2 end
+fire("PLAYER_LOGOUT")
+SkaldCharDB.resume.t = NOW - 90000
+local said = {}
+local old = print; print = function(...) said[#said + 1] = table.concat({ ... }, " ") end
+SlashCmdList.SKALD("resume"); print = old
+local all = table.concat(said, " ") .. tostring(shown and shown.level)
+assert(all:find("5", 1, true) and not all:find("evel 2", 1, true), all)
+RES = "ok"`,
+});
+
+run('a new diary does not open with the goal of a standing every character starts with', {
+  pre: `function UnitLevel() return 1 end`,
+  body: `local real = SkaldAPI.GameFacts
+SkaldCharDB.entries, SkaldCharDB.goals, SkaldCharDB.goalsInit = {}, {}, true
+SkaldCharDB.goalsVer = 99
+SkaldCharDB.stats.first = nil
+SkaldCharDB.rep = { ["Ironforge"] = 5 }
+SkaldAPI.GameFacts = function() return { friendly = 1 } end
+ns.CheckGoals()
+assert(SkaldCharDB.goals.repFriendly, "the goal was not looked at")
+assert(SkaldCharDB.goals.repFriendly.retro and count("goal") == 0, "the first page is a goal")
+RES = "ok"`,
+});
+
+run('Portuguese: the article of the Stockade, the Excavation Site and the River Paths', {
+  pre: `__locale="ptBR"`,
+  body: `assert(ns.PlaceArticles("Os portões de %s", "Cárcere de Ventobravo", "%s") == "Os portões do %s")
+assert(ns.PlaceArticles("O frio dentro de %s", "Sítio de Escavação: Pantanal", "%s") == "O frio dentro do %s")
+assert(ns.PlaceArticles("Meu povo vela por %s", "Sendas do Rio", "%s") == "Meu povo vela pelas %s")
+RES = "ok"`,
+});
+
+console.log(`SHARD ${ranHere} of ${scenario}`);
+if (failed) console.log(`${failed} regression(s) FAILED`);
 process.exit(failed ? 1 : 0);

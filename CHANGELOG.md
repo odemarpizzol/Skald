@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.0
+
+- **A run through a dungeon, summed up**: about ten minutes after you leave a dungeon or raid, a page tells how it went: the bosses felled, your falls, the times the whole group fell, the time inside and who was with you. Walking out as a spirit and back in does not end the run
+- A dungeon is no longer written a second time as a new land when your spirit leaves it, and a new land is no longer missed right after a door
+- The reminder on returning to the game shows the right level after a session in which you levelled up
+- A new diary no longer opens with the goal of a friendly faction that every character starts with
+- Portuguese: the right article before the Stockade, the Excavation Site and other places
+- Seen only in the simulation so far: please report what looks wrong
+
 ## 1.3.2
 
 - **A key to open and close the book**: set it in the game's Key Bindings, in its own Skald section. It does the same as typing `/skald` (asked for on CurseForge)
