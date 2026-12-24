@@ -42,14 +42,16 @@ Rules to keep:
 - **Text from others passes `Chronicle.CleanText`**, which removes the bar `|`. In the game's text boxes a bar starts a code
   (a colour, a link, a picture), so a raw one lets a stranger forge what the player sees.
 - **Every table that grows has a ceiling**: size, chunks, half-received messages, messages per sender, contributions kept.
-- **Only the guild channel fills the guild's book**, and nothing received ever writes or changes a page of the diary.
+- **A full guild book takes from the author who has the most in it**, never by the claimed date alone, so that one player
+  cannot push the others out.
+- **Only the guild channel fills the guild's book**, and nothing received ever writes or changes a page of the diary. What
+  comes on another channel goes to the log only, never to the player's chat.
 - **Sending is the player's act.** A new field that leaves the game, above all a name, must be shown before it is sent.
 
 Known gaps, accepted for now because the harm is noise or a lost shared chapter, never the diary:
 
-- The ceiling of the guild's book (200 contributions) is shared by all authors, and the dates are the ones the author claims.
-  One guild member could fill it and push out what the others shared.
-- A valid message on a channel other than the guild's is not kept, but it still prints a line in the player's chat.
+- The dates are the ones the author claims. A guild member can put a chapter in the future, at the top of the book.
+- Every contribution heard on the guild channel prints a line in the chat, up to the limit of messages per sender.
 - The checksum finds damage, not forgery. A guild member can claim a boss they never killed.
 
 ### Restoring a backup (`Backup.lua`)
@@ -96,9 +98,8 @@ Pushing any tag that starts with `v` publishes on CurseForge once the checks pas
   command or a log, and never reaches the job that runs on pull requests.
 - A change in `.github/workflows/`, `.pkgmeta` or the dependencies of `dev/tools` is a change of the release: review it as such.
 - Tools are installed with `npm ci`, from the lock file.
-
-Known gap: the actions are pinned by version (`@v2`, `@v4`), not by commit, so whoever controls one of them could change what
-runs in the release.
+- The actions are pinned by commit, with the version in a comment, so a tag moved by someone else changes nothing here. To
+  update one, read what changed in it first.
 
 ## What never goes in the repository
 

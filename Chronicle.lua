@@ -20,7 +20,7 @@ local Chronicle = {}
 ns.Chronicle = Chronicle
 
 Chronicle.VERSION = 1
-Chronicle.MAX_CONTRIBS = 200     -- contributions kept in a store (the oldest go first)
+Chronicle.MAX_CONTRIBS = 200     -- contributions kept in a store (see MakeRoom for which one goes)
 Chronicle.MAX_BOSSES = 20        -- encounters in one contribution
 Chronicle.MAX_WITH = 10          -- people one contribution names
 Chronicle.MAX_NOTE = 280         -- characters of a note
@@ -145,6 +145,27 @@ function Chronicle.NewStore() return { contribs = {}, order = {} } end
 
 local function KeyOf(author, c) return author .. "|" .. c.iid .. "|" .. c.t0 end
 
+-- A store over its ceiling loses the oldest contribution of the author who has the most in it (the oldest of all when several
+-- have as many): the dates are what the author claims, so by age alone one player could push everyone else out of the book.
+local function MakeRoom(store)
+    while #store.order > Chronicle.MAX_CONTRIBS do
+        local count, most = {}, 0
+        for _, k in ipairs(store.order) do
+            local x = store.contribs[k]
+            if x then
+                count[x.by] = (count[x.by] or 0) + 1
+                most = math.max(most, count[x.by])
+            end
+        end
+        local oldest, at = nil, 1
+        for i, k in ipairs(store.order) do
+            local x = store.contribs[k]
+            if x and count[x.by] == most and (not oldest or x.t1 < oldest.t1) then oldest, at = x, i end
+        end
+        store.contribs[table.remove(store.order, at)] = nil
+    end
+end
+
 -- Put a contribution from `author` in the store. Returns "added", "replaced", "stale" (an older or equal revision of what we
 -- have: nothing changes) or "bad: why". The author is the sender the game reported; the payload has no say.
 function Chronicle.Add(store, author, contribution)
@@ -161,14 +182,7 @@ function Chronicle.Add(store, author, contribution)
     end
     store.contribs[key] = c
     store.order[#store.order + 1] = key
-    while #store.order > Chronicle.MAX_CONTRIBS do   -- the oldest adventure goes first
-        local oldest, at = nil, 1
-        for i, k in ipairs(store.order) do
-            local x = store.contribs[k]
-            if x and (not oldest or x.t1 < oldest.t1) then oldest, at = x, i end
-        end
-        store.contribs[table.remove(store.order, at)] = nil
-    end
+    MakeRoom(store)
     return "added"
 end
 
