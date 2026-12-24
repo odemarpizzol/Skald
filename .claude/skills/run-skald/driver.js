@@ -1,7 +1,7 @@
 // Drives Skald in the simulated game (fengari = Lua 5.3 + dev/tools/mock.lua standing in for the WoW API).
 // It is NOT the game: use it to poke the addon, not to prove it works in the client.
 //
-//   node .claude/skills/run-skald/driver.js [--locale enUS|ptBR|frFR|esES|esMX] [--saved '<lua table for SkaldCharDB>'] [--level N] '<lua body>'
+//   node .claude/skills/run-skald/driver.js [--locale enUS|ptBR|frFR|esES|esMX|deDE] [--saved '<lua table for SkaldCharDB>'] [--level N] '<lua body>'
 //   echo '<lua body>' | node .claude/skills/run-skald/driver.js
 //
 // The body runs after ADDON_LOADED + PLAYER_LOGIN. Helpers in scope: fire(event, ...), runTimers(), count(kind),
@@ -23,10 +23,11 @@ const body = args.length ? args.join(' ') : fs.readFileSync(0, 'utf8');
 const L = lauxlib.luaL_newstate(); lualib.luaL_openlibs(L);
 const exec = c => { if (lauxlib.luaL_dostring(L, to_luastring(c))) throw new Error(to_jsstring(lua.lua_tolstring(L, -1))); };
 const set = (k, v) => { lua.lua_pushstring(L, to_luastring(v)); lua.lua_setglobal(L, to_luastring(k)); };
-const FILES = [['LOC', 'Locales.lua'], ['CUR', 'Curated.lua'], ['XPT', 'XPTiers.lua'], ['CH', 'Skald.lua'], ['AT', 'Atlas.lua'], ['GL', 'Goals.lua'], ['SG', 'Saga.lua'], ['ZC', 'ZoneCard.lua']];
+// the files the game loads, in its order, read from the .toc: a new file is in the simulation without a change here
+const FILES = fs.readFileSync(path.join(ROOT, 'Skald.toc'), 'utf8').split(/\r?\n/).map(l => l.trim()).filter(l => /^[^#].*\.lua$/.test(l));
 
 exec(fs.readFileSync(path.join(TOOLS, 'mock.lua'), 'utf8'));
-for (const [k, f] of FILES) set(k, fs.readFileSync(path.join(ROOT, f), 'utf8'));
+FILES.forEach((f, i) => set('SRC' + i, fs.readFileSync(path.join(ROOT, f), 'utf8')));
 exec(`__locale="${locale}"; frames={}; SkaldDB={}; SkaldCharDB=nil; FONTS={}
 TIMERS={}; C_Timer={After=function(t,fn) table.insert(TIMERS,fn) end}
 function runTimers() local t=TIMERS TIMERS={} for _,fn in ipairs(t) do fn() end end
@@ -48,8 +49,7 @@ function btn(label) for i=#frames,1,-1 do local f=frames[i]; local tx=rawget(f,"
 function count(k) local n=0 for _,e in ipairs(SkaldCharDB.entries) do if e.kind==k then n=n+1 end end return n end
 ${saved ? 'SkaldCharDB = ' + saved : ''}
 ns={}
-assert(load(LOC,"=L"))("Skald",ns); assert(load(CUR,"=U"))("Skald",ns); assert(load(XPT,"=X"))("Skald",ns)
-assert(load(CH,"=C"))("Skald",ns); assert(load(AT,"=A"))("Skald",ns); assert(load(GL,"=G"))("Skald",ns); assert(load(SG,"=S"))("Skald",ns); assert(load(ZC,"=Z"))("Skald",ns)
+${FILES.map((f, i) => `assert(load(SRC${i}, "=${f}"))("Skald", ns)`).join('\n')}
 fire("ADDON_LOADED","Skald"); fire("PLAYER_LOGIN"); runTimers(); runTimers()
 RES = nil`);
 try {
