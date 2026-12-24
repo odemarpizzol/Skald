@@ -875,9 +875,8 @@ function C.OnMessage(kind, value, sender, channel, id)
         NetSay(string.format(UI.NET_ECHO, channel, Word(res)))
         return
     end
-    if channel ~= "GUILD" then
+    if channel ~= "GUILD" then   -- anyone can send these: only the log hears of it, never the chat
         NetLog(string.format("heard %s %s from %s on %s: not kept", tostring(kind), tostring(id), tostring(sender), channel))
-        NetSay(string.format(UI.NET_NOT_KEPT, tostring(sender), channel))
         return
     end
     local store = C.Book(true)

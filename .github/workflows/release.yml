@@ -10,6 +10,8 @@
 #   git push origin v0.34.0-beta
 # A tag with "beta" or "alpha" in it publishes a BETA or ALPHA file; a plain v1.0.0 publishes a release.
 # The file's changelog is CHANGELOG.md (see .pkgmeta). Watch the run in the repository's Actions tab.
+# The actions are pinned by commit (the ones that published 1.4.0), so a tag moved by someone else changes nothing here.
+# To update one, read what changed in it, then replace the commit and the version in its comment.
 name: Package and release
 
 on:
@@ -30,11 +32,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           path: Skald
       - name: Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20
       - name: Install the tools
@@ -53,8 +55,8 @@ jobs:
       GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
       - name: Package and upload
-        uses: BigWigsMods/packager@v2
+        uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2

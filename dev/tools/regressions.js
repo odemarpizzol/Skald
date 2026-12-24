@@ -6658,6 +6658,45 @@ assert(ns.Backup.Serialize(C.Chapters(back)) == ns.Backup.Serialize(C.Chapters(b
 RES = "ok"`,
 });
 
+run('Chronicle: one author cannot push the others out of a full guild book, whatever dates they claim', {
+  body: `${CHRON}
+local s = C.NewStore()
+local function add(by, t) return C.Add(s, by, { v = 1, iid = 36, t0 = t, t1 = t, rev = 1, bosses = { { enc = 1 } } }) end
+local function of(by) local n = 0; for _, c in pairs(s.contribs) do if c.by == by then n = n + 1 end end return n end
+for i = 1, 3 do assert(add("Honest", T + i) == "added") end
+add("Friend", T + 10)
+-- a flood with dates of the far future, which the oldest-first rule would have kept before everyone else's
+for i = 1, C.MAX_CONTRIBS * 2 do add("Mallory", 4000000000 + i) end
+assert(of("Honest") == 3 and of("Friend") == 1, "pushed out: honest " .. of("Honest") .. " friend " .. of("Friend"))
+assert(of("Mallory") == C.MAX_CONTRIBS - 4 and #s.order == C.MAX_CONTRIBS, "the ceiling: " .. #s.order)
+assert(not s.contribs["Mallory|36|4000000001"] and s.contribs["Mallory|36|" .. (4000000000 + C.MAX_CONTRIBS * 2)], "not the author's own oldest")
+-- the others still have room for what they share next
+assert(add("Honest", T + 20) == "added" and of("Honest") == 4 and #s.order == C.MAX_CONTRIBS)
+RES = "ok"`,
+});
+
+run('Chronicle: a message from outside the guild channel says nothing in the chat, it is only logged', {
+  pre: FOREVER + `
+function IsInGuild() return true end
+function GetGuildInfo(u) if u == "player" then return "Pena" end end`,
+  body: `local C = ns.ChronicleTab
+local said, old = {}, print
+print = function(...) said[#said + 1] = table.concat({ ... }, " ") end
+local c = ns.Chronicle.Build({ { kind = "boss", enc = 1, iid = 36, t = NOW } })
+for i, channel in ipairs({ "WHISPER", "PARTY", "RAID", "INSTANCE_CHAT" }) do C.OnMessage("chron", c, "Stranger Other", channel, tostring(i)) end
+local quiet = #said
+C.OnMessage("chron", c, "Friend Other", "GUILD", "9")
+print = old
+assert(quiet == 0, "said: " .. tostring(said[1]))
+assert(#said == 1, "the guild's own line was lost")
+local store, n = C.Book(false), 0
+for _, x in pairs(store.contribs) do n = n + 1; assert(x.by == "Friend Other") end
+local log = 0
+for _, e in ipairs(SkaldDB.chronicleLog) do if e.line:find("not kept", 1, true) then log = log + 1 end end
+assert(n == 1 and log == 4, "kept " .. n .. " logged " .. log)
+RES = "ok"`,
+});
+
 run('outside Forever the Bard keeps every piece', {
   body: `RES = (#ns.Bard.TRACKS == 33 and not ns.IsForever()) and "ok" or ("tracks=" .. #ns.Bard.TRACKS)`,
 });

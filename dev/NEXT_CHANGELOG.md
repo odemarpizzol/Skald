@@ -1,0 +1,2 @@
+- The guild's Chronicle is shared fairly when it is full: the oldest contribution of whoever has the most in it makes room, so one player can no longer push the others out
+- A Chronicle message from outside your guild no longer writes a line in your chat
