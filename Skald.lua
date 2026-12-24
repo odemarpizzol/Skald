@@ -1135,13 +1135,11 @@ K.PickFact = function(db, e)
             local mem = "fact:" .. key
             local seen = db.recentIdx[mem] or {}
             local keep = math.min(5, #list - 1)
-            local idx = math.random(#list)
-            for _ = 1, 30 do
-                local again = false
-                for i = math.max(1, #seen - keep + 1), #seen do if seen[i] == idx then again = true; break end end
-                if not again then break end
-                idx = math.random(#list)
-            end
+            -- drawn among the phrases not told lately (drawing again until one is new could run out of tries)
+            local told, free = {}, {}
+            for i = math.max(1, #seen - keep + 1), #seen do told[seen[i]] = true end
+            for i = 1, #list do if not told[i] then free[#free + 1] = i end end
+            local idx = free[math.random(#free)]
             seen[#seen + 1] = idx
             while #seen > 5 do table.remove(seen, 1) end
             db.recentIdx[mem] = seen

@@ -9,7 +9,7 @@ const path = require('path');
 const [PART, PARTS] = (process.env.SKALD_SHARD || '').split('/').map(Number);
 if (!PARTS) {
   const { spawn } = require('child_process');
-  const parts = Math.max(1, Math.min(8, Math.floor(require('os').cpus().length / 2)));
+  const parts = Math.max(1, Math.min(8, require('os').cpus().length));
   const one = i => new Promise(done => {
     const p = spawn(process.execPath, [__filename], { env: { ...process.env, SKALD_SHARD: `${i}/${parts}` } });
     let out = '', err = '';
@@ -41,6 +41,22 @@ const ADDONS = path.resolve(__dirname, '../../..');
 const FILES = [['LOC', 'Locales.lua'], ['CUR', 'Curated.lua'], ['XPT', 'XPTiers.lua'], ['CH', 'Skald.lua'], ['AT', 'Atlas.lua'], ['GL', 'Goals.lua'], ['SG', 'Saga.lua'], ['ZC', 'ZoneCard.lua'], ['CT', 'Cartographer.lua'], ['PV', 'Pvp.lua'], ['BK', 'Backup.lua'], ['SR', 'Search.lua'], ['BD', 'Bard.lua'], ['CM', 'Comms.lua'], ['CR', 'Chronicle.lua'], ['GT', 'ChronicleTab.lua']];
 let failed = 0;
 
+// Each file is parsed once per process and handed to the scenarios compiled: parsing 3 MB of Lua again for every one of
+// them was most of the time of the whole suite. The names of the functions and lines are kept, so an error reads the same.
+const CHUNK = { LOC: 'L', CUR: 'U', XPT: 'X', CH: 'C', AT: 'A', GL: 'G', SG: 'S', ZC: 'Z', CT: 'T', PV: 'P', BK: 'B', SR: 'R', BD: 'D', CM: 'M', CR: 'H', GT: 'GT' };   // the names the scenarios load them by
+const COMPILED = new Map();
+function compiled(k, f) {
+  if (!COMPILED.has(k)) {
+    const L = lauxlib.luaL_newstate();
+    const src = fs.readFileSync(path.join(ADDONS, 'Skald', f));
+    if (lauxlib.luaL_loadbuffer(L, new Uint8Array(src), null, to_luastring('=' + CHUNK[k]))) throw new Error(to_jsstring(lua.lua_tolstring(L, -1)));
+    const out = [];
+    if (lua.lua_dump(L, (_, p, size) => { out.push(Buffer.from(p.slice(0, size))); return 0; }, null, false)) throw new Error('cannot compile ' + f);
+    COMPILED.set(k, new Uint8Array(Buffer.concat(out)));
+  }
+  return COMPILED.get(k);
+}
+
 // The game, as far as the addon can tell. `pre` runs before the addon loads (saved data, game answers);
 // `body` runs after the login and must leave "ok" or a message in RES.
 function run(name, { pre = '', body, settle = true }) {
@@ -51,7 +67,7 @@ function run(name, { pre = '', body, settle = true }) {
   const set = (k, v) => { lua.lua_pushstring(L, to_luastring(v)); lua.lua_setglobal(L, to_luastring(k)); };
   try {
     exec(fs.readFileSync(path.join(__dirname, 'mock.lua'), 'utf8'));
-    for (const [k, f] of FILES) set(k, fs.readFileSync(path.join(ADDONS, 'Skald', f), 'utf8'));
+    for (const [k, f] of FILES) { lua.lua_pushstring(L, compiled(k, f)); lua.lua_setglobal(L, to_luastring(k)); }
     exec(`__locale="enUS"; frames={}; SkaldDB={}; SkaldCharDB=nil; FONTS={}
 TIMERS={}; C_Timer={After=function(t,fn) table.insert(TIMERS,fn) end}
 function runTimers() local t=TIMERS TIMERS={} for _,fn in ipairs(t) do fn() end end
