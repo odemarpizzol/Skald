@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "ask": [
+      "Bash(git push * v*)",
+      "Bash(git push *refs/tags*)",
+      "Bash(git push *--tags*)",
+      "Bash(git push *--follow-tags*)",
+      "Bash(git push *--mirror*)",
+      "Bash(git push * main)",
+      "Bash(git push * main *)",
+      "Bash(git push *:main*)",
+      "Bash(gh release *)",
+      "Bash(gh workflow *)",
+      "Bash(gh api *git/refs*)",
+      "Bash(gh api *releases*)",
+      "Bash(gh api *dispatches*)",
+      "Edit(/.github/workflows/**)",
+      "Edit(/.pkgmeta)",
+      "Bash(*_retail_*)"
+    ],
+    "deny": [
+      "Bash(gh secret *)",
+      "Bash(gh api *actions/secrets*)",
+      "Bash(git add *dev/lore*)",
+      "Edit(//mnt/d/**/SavedVariables/**)"
+    ]
+  }
+}
