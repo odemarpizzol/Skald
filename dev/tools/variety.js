@@ -1,10 +1,11 @@
 // How often a phrase comes back in a long journey (a measure, not a test): the diary is run in the simulated game, a
 // long climb is written page by page (quests, deaths, levels, bosses) and, for each kind, the lines told are counted.
 //
-//   node dev/tools/variety.js [race] [class] [tone]       e.g.  node dev/tools/variety.js Orc WARRIOR kin
+//   node dev/tools/variety.js [race] [class] [tone] [locale]       e.g.  node dev/tools/variety.js Orc WARRIOR kin ptBR
 //
 // It prints, for each kind: pages, distinct lines, the line told most often, and the mean number of pages of that
-// kind between two tellings of the same line (the higher, the better the diary reads). Not part of checks.js.
+// kind between two tellings of the same line (the higher, the better the diary reads). Not part of checks.js, which only
+// runs a tiny climb (VARIETY_SCALE) in two languages to know that the tool still works.
 const { lua, lauxlib, lualib, to_luastring, to_jsstring } = require('fengari');
 const fs = require('fs');
 const path = require('path');
@@ -19,19 +20,20 @@ const end = src.indexOf('const SAVED');
 const runner = src.slice(start, end)
   .replace(/if \(res === 'ok'\)[^\n]*\n[^\n]*\n/, 'console.log(res);\n');
 const run = new Function('lua', 'lauxlib', 'lualib', 'to_luastring', 'to_jsstring', 'fs', 'path', 'ADDONS', '__dirname',
-  runner + '\nreturn run;')(lua, lauxlib, lualib, to_luastring, to_jsstring, fs, path, ADDONS, __dirname);
+  'let scenario = 0, ranHere = 0; const PART = 0, PARTS = 1;\n' + runner + '\nreturn run;')(lua, lauxlib, lualib, to_luastring, to_jsstring, fs, path, ADDONS, __dirname);
 
 // A climb of sixty levels: about 700 quests (most of them small), 100 falls, 60 levels, 150 fights with a boss.
+const scale = Number(process.env.VARIETY_SCALE) || 1;
 const body = `
-SkaldDB.tone = "${tone}"; __locale = "${locale}"
-local P = ns.LOCALES.${locale}.phrases
+SkaldDB.tone = "${tone}"
+assert(GetLocale() == "${locale}", "the client speaks " .. tostring(GetLocale()))
 local function told(e) local pool = SkaldAPI.PoolFor(e); local ph = pool and pool[e.idx]; return ph end
 local report = {}
 local sizes
 local function Measure(kind, n, make)
   sizes = nil
   local counts, last, gaps, gapN, pages, order = {}, {}, 0, 0, 0, {}
-  for i = 1, n do
+  for i = 1, math.ceil(n * ${scale}) do
     make(i)
     local e = SkaldCharDB.entries[#SkaldCharDB.entries]
     if e and e.kind == kind then
@@ -89,7 +91,8 @@ RES = table.concat(report, "\\n")
 `;
 console.log(`race ${race} | class ${cls} | voice ${tone} | ${locale}`);
 run('variety', {
-  pre: `function UnitRace() return "${race}", "${race}", 2 end
+  pre: `__locale = "${locale}"
+function UnitRace() return "${race}", "${race}", 2 end
 function UnitClass() return "Class", "${cls}" end
 function UnitLevel() return 30 end`,
   body,

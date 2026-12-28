@@ -1,2 +1,4 @@
 - The guild's Chronicle is shared fairly when it is full: the oldest contribution of whoever has the most in it makes room, so one player can no longer push the others out
 - A Chronicle message from outside your guild no longer writes a line in your chat
+- **The humble voice says more**: more than twice as many lines for a quest done, in every language, so the same one comes back much later
+- The extra line of a quest page no longer repeats one told just before

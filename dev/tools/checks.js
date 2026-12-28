@@ -26,6 +26,10 @@ function runTool(file, expected) {
 }
 console.log('Tooling');
 if (runTool('tooling_test.js', /All tooling checks passed/).valid) ok('subprocess and texture validation');
+// the measure of the variety borrows the runner of regressions.js: a tiny climb, so that a change there does not break it unseen
+process.env.VARIETY_SCALE = '0.02';
+if (runTool('variety.js', /^boss +pages +[1-9]/m).valid) ok('variety.js still measures');
+delete process.env.VARIETY_SCALE;
 
 // 1. syntax
 console.log('Syntax');
